@@ -136,10 +136,28 @@ interface GastoProyecto {
   fecha: string
 }
 
+function formatPrecioConIVA(val?: string | number, suffix = '€'): string {
+  if (val === undefined || val === null || val === '') return '—'
+  const str = String(val).trim()
+  if (!str) return '—'
+  if (/IVA/i.test(str)) {
+    return str
+  }
+  if (str.includes(suffix) || str.includes('€')) {
+    return `${str} + IVA`
+  }
+  return `${str} ${suffix} + IVA`
+}
+
 interface PresupuestoProyecto {
   desarrollo?: string | number
   mantenimiento?: string | number
+  opcion1_desarrollo?: string | number
+  opcion1_mantenimiento?: string | number
+  opcion2_desarrollo?: string | number
+  opcion2_mantenimiento?: string | number
   notas?: string
+  google_doc_url?: string
 }
 
 interface Proyecto {
@@ -152,6 +170,15 @@ interface Proyecto {
   estado: 'Fase Gratis' | 'Fase Pago' | 'Terminado'
   notas?: string
   created_at: string
+
+  // Presupuesto SQL columns
+  opcion1_desarrollo?: string
+  opcion1_mantenimiento?: string
+  opcion2_desarrollo?: string
+  opcion2_mantenimiento?: string
+  google_doc_url?: string
+  notas_presupuesto?: string
+
   cuentas?: CuentaProyecto[]
   objetivos_proyecto?: ObjetivoProyecto[]
   presupuesto?: PresupuestoProyecto
@@ -258,9 +285,39 @@ export default function AdminPanel() {
 
     try {
       const { data: dbProys, error: errProys } = await supabase.from('proyectos').select('*').order('created_at', { ascending: false })
+      const { data: dbCuentas } = await supabase.from('proyecto_cuentas').select('*')
+      const { data: dbGastos } = await supabase.from('proyecto_gastos').select('*')
+      const { data: dbObjetivos } = await supabase.from('proyecto_objetivos').select('*')
+
       if (!errProys && dbProys) {
-        setProyectos(dbProys)
-        localStorage.setItem('nh_admin_proyectos', JSON.stringify(dbProys))
+        const formattedProys = dbProys.map((p: any) => {
+          const cuentasList = (dbCuentas && dbCuentas.length > 0)
+            ? dbCuentas.filter((c: any) => c.proyecto_id === p.id)
+            : (p.cuentas || [])
+
+          const gastosList = (dbGastos && dbGastos.length > 0)
+            ? dbGastos.filter((g: any) => g.proyecto_id === p.id)
+            : (p.gastos || [])
+
+          const objetivosList = (dbObjetivos && dbObjetivos.length > 0)
+            ? dbObjetivos.filter((o: any) => o.proyecto_id === p.id)
+            : (p.objetivos_proyecto || [])
+
+          return {
+            ...p,
+            opcion1_desarrollo: p.opcion1_desarrollo || '',
+            opcion1_mantenimiento: p.opcion1_mantenimiento || '',
+            opcion2_desarrollo: p.opcion2_desarrollo || '',
+            opcion2_mantenimiento: p.opcion2_mantenimiento || '',
+            google_doc_url: p.google_doc_url || '',
+            notas_presupuesto: p.notas_presupuesto || '',
+            cuentas: cuentasList,
+            gastos: gastosList,
+            objetivos_proyecto: objetivosList
+          }
+        })
+        setProyectos(formattedProys)
+        localStorage.setItem('nh_admin_proyectos', JSON.stringify(formattedProys))
       }
     } catch (e) {}
   }
@@ -285,8 +342,38 @@ export default function AdminPanel() {
     } catch (e) {}
 
     try {
-      await supabase.from('proyectos').upsert(newProyectos)
-    } catch (e) {}
+      // Map to clean payload without legacy 'presupuesto' JSON property
+      const payload = newProyectos.map(p => {
+        const { presupuesto, ...clean } = p as any
+        return {
+          id: clean.id,
+          nombre_proyecto: clean.nombre_proyecto,
+          nombre_contacto: clean.nombre_contacto || '',
+          telefono: clean.telefono || '',
+          linkedin: clean.linkedin || '',
+          email: clean.email || '',
+          estado: clean.estado || 'Fase Gratis',
+          notas: clean.notas || '',
+          created_at: clean.created_at,
+          opcion1_desarrollo: clean.opcion1_desarrollo || '',
+          opcion1_mantenimiento: clean.opcion1_mantenimiento || '',
+          opcion2_desarrollo: clean.opcion2_desarrollo || '',
+          opcion2_mantenimiento: clean.opcion2_mantenimiento || '',
+          google_doc_url: clean.google_doc_url || '',
+          notas_presupuesto: clean.notas_presupuesto || '',
+          cuentas: clean.cuentas || [],
+          objetivos_proyecto: clean.objetivos_proyecto || [],
+          gastos: clean.gastos || []
+        }
+      })
+
+      const { error: err } = await supabase.from('proyectos').upsert(payload)
+      if (err) {
+        console.error('Error al guardar en Supabase:', err)
+      }
+    } catch (e) {
+      console.error('Error enviando datos a Supabase:', e)
+    }
   }
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -479,9 +566,24 @@ export default function AdminPanel() {
         id: `proy-${Date.now()}`,
         ...projectForm,
         created_at: new Date().toISOString(),
+        opcion1_desarrollo: '',
+        opcion1_mantenimiento: '',
+        opcion2_desarrollo: '',
+        opcion2_mantenimiento: '',
+        google_doc_url: '',
+        notas_presupuesto: '',
         cuentas: [],
         objetivos_proyecto: [],
-        presupuesto: { desarrollo: '', mantenimiento: '', notas: '' },
+        presupuesto: {
+          desarrollo: '',
+          mantenimiento: '',
+          opcion1_desarrollo: '',
+          opcion1_mantenimiento: '',
+          opcion2_desarrollo: '',
+          opcion2_mantenimiento: '',
+          notas: '',
+          google_doc_url: ''
+        },
         gastos: []
       }
       const updated = [newProy, ...proyectos]
@@ -513,7 +615,7 @@ export default function AdminPanel() {
   // SUB-MANAGEMENT FUNCTIONS FOR PROJECT WORKSPACE
 
   // Add account to selected project
-  const handleAddCuenta = (e: React.FormEvent) => {
+  const handleAddCuenta = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!selectedProjectId || !cuentaForm.servicio.trim()) return
 
@@ -532,14 +634,29 @@ export default function AdminPanel() {
       return p
     })
 
-    updateProyectos(updated)
+    setProyectos(updated)
+    try {
+      localStorage.setItem('nh_admin_proyectos', JSON.stringify(updated))
+    } catch (e) {}
+
     setCuentaForm({ servicio: '', usuario: '', password: '', notas: '' })
     setShowCuentaModal(false)
     showToast(`Cuenta añadida: ${newCuenta.servicio}`)
+
+    try {
+      await supabase.from('proyecto_cuentas').insert({
+        id: newCuenta.id,
+        proyecto_id: selectedProjectId,
+        servicio: newCuenta.servicio,
+        usuario: newCuenta.usuario,
+        password: newCuenta.password,
+        notas: newCuenta.notas
+      })
+    } catch (e) {}
   }
 
   // Delete account from selected project
-  const handleDeleteCuenta = (cuentaId: string) => {
+  const handleDeleteCuenta = async (cuentaId: string) => {
     if (!selectedProjectId) return
     const updated = proyectos.map(p => {
       if (p.id === selectedProjectId) {
@@ -547,12 +664,19 @@ export default function AdminPanel() {
       }
       return p
     })
-    updateProyectos(updated)
+    setProyectos(updated)
+    try {
+      localStorage.setItem('nh_admin_proyectos', JSON.stringify(updated))
+    } catch (e) {}
     showToast('Cuenta eliminada')
+
+    try {
+      await supabase.from('proyecto_cuentas').delete().eq('id', cuentaId)
+    } catch (e) {}
   }
 
   // Add objective to selected project
-  const handleAddObjetivoProyecto = (e: React.FormEvent) => {
+  const handleAddObjetivoProyecto = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!selectedProjectId || !newObjetivoTitulo.trim()) return
 
@@ -569,26 +693,52 @@ export default function AdminPanel() {
       return p
     })
 
-    updateProyectos(updated)
+    setProyectos(updated)
+    try {
+      localStorage.setItem('nh_admin_proyectos', JSON.stringify(updated))
+    } catch (e) {}
     setNewObjetivoTitulo('')
     showToast('Objetivo añadido')
+
+    try {
+      await supabase.from('proyecto_objetivos').insert({
+        id: newObj.id,
+        proyecto_id: selectedProjectId,
+        titulo: newObj.titulo,
+        completado: false
+      })
+    } catch (e) {}
   }
 
   // Toggle objective completed status
-  const handleToggleObjetivoProyecto = (objetivoId: string) => {
+  const handleToggleObjetivoProyecto = async (objetivoId: string) => {
     if (!selectedProjectId) return
+    let newStatus = false
     const updated = proyectos.map(p => {
       if (p.id === selectedProjectId) {
-        const objs = (p.objetivos_proyecto || []).map(o => o.id === objetivoId ? { ...o, completado: !o.completado } : o)
+        const objs = (p.objetivos_proyecto || []).map(o => {
+          if (o.id === objetivoId) {
+            newStatus = !o.completado
+            return { ...o, completado: newStatus }
+          }
+          return o
+        })
         return { ...p, objetivos_proyecto: objs }
       }
       return p
     })
-    updateProyectos(updated)
+    setProyectos(updated)
+    try {
+      localStorage.setItem('nh_admin_proyectos', JSON.stringify(updated))
+    } catch (e) {}
+
+    try {
+      await supabase.from('proyecto_objetivos').update({ completado: newStatus }).eq('id', objetivoId)
+    } catch (e) {}
   }
 
   // Delete objective from selected project
-  const handleDeleteObjetivoProyecto = (objetivoId: string) => {
+  const handleDeleteObjetivoProyecto = async (objetivoId: string) => {
     if (!selectedProjectId) return
     const updated = proyectos.map(p => {
       if (p.id === selectedProjectId) {
@@ -596,25 +746,48 @@ export default function AdminPanel() {
       }
       return p
     })
-    updateProyectos(updated)
+    setProyectos(updated)
+    try {
+      localStorage.setItem('nh_admin_proyectos', JSON.stringify(updated))
+    } catch (e) {}
     showToast('Objetivo eliminado')
+
+    try {
+      await supabase.from('proyecto_objetivos').delete().eq('id', objetivoId)
+    } catch (e) {}
   }
 
-  // Update Budget for selected project
-  const handleUpdatePresupuesto = (campo: 'desarrollo' | 'mantenimiento' | 'notas', valor: string) => {
+  // Update Budget for selected project in local state
+  const handleUpdatePresupuesto = (
+    campo: 'opcion1_desarrollo' | 'opcion1_mantenimiento' | 'opcion2_desarrollo' | 'opcion2_mantenimiento' | 'notas_presupuesto' | 'google_doc_url',
+    valor: string
+  ) => {
     if (!selectedProjectId) return
     const updated = proyectos.map(p => {
       if (p.id === selectedProjectId) {
-        const pres = { ...(p.presupuesto || {}), [campo]: valor }
-        return { ...p, presupuesto: pres }
+        return {
+          ...p,
+          [campo]: valor
+        }
       }
       return p
     })
-    updateProyectos(updated)
+    setProyectos(updated)
+    try {
+      localStorage.setItem('nh_admin_proyectos', JSON.stringify(updated))
+    } catch (e) {}
+  }
+
+  // Explicitly Save Budget
+  const handleSavePresupuestoExplicit = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault()
+    if (!selectedProjectId) return
+    await updateProyectos(proyectos)
+    showToast('Presupuesto guardado')
   }
 
   // Add Expense to selected project
-  const handleAddGasto = (e: React.FormEvent) => {
+  const handleAddGasto = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!selectedProjectId || !gastoForm.concepto.trim()) return
 
@@ -632,14 +805,28 @@ export default function AdminPanel() {
       return p
     })
 
-    updateProyectos(updated)
+    setProyectos(updated)
+    try {
+      localStorage.setItem('nh_admin_proyectos', JSON.stringify(updated))
+    } catch (e) {}
+
     setGastoForm({ concepto: '', importe: '', fecha: new Date().toISOString().split('T')[0] })
     setShowGastoModal(false)
     showToast('Gasto registrado')
+
+    try {
+      await supabase.from('proyecto_gastos').insert({
+        id: newGasto.id,
+        proyecto_id: selectedProjectId,
+        concepto: newGasto.concepto,
+        importe: newGasto.importe,
+        fecha: newGasto.fecha
+      })
+    } catch (e) {}
   }
 
   // Delete expense
-  const handleDeleteGasto = (gastoId: string) => {
+  const handleDeleteGasto = async (gastoId: string) => {
     if (!selectedProjectId) return
     const updated = proyectos.map(p => {
       if (p.id === selectedProjectId) {
@@ -647,8 +834,15 @@ export default function AdminPanel() {
       }
       return p
     })
-    updateProyectos(updated)
+    setProyectos(updated)
+    try {
+      localStorage.setItem('nh_admin_proyectos', JSON.stringify(updated))
+    } catch (e) {}
     showToast('Gasto eliminado')
+
+    try {
+      await supabase.from('proyecto_gastos').delete().eq('id', gastoId)
+    } catch (e) {}
   }
 
   const selectedProject = useMemo(() => {
@@ -1636,91 +1830,246 @@ export default function AdminPanel() {
                 {/* SUBTAB 3: PRESUPUESTO */}
                 {projectDetailSubTab === 'presupuesto' && (
                   <div className="bg-white border border-brand-border p-6 sm:p-8 space-y-6">
-                    <div className="border-b border-brand-border pb-4">
-                      <h3 className="font-display text-lg font-bold tracking-tight text-brand-text flex items-center gap-2">
-                        <IconDollar className="w-5 h-5" />
-                        <span>Presupuesto & Condiciones Financieras</span>
-                      </h3>
-                      <p className="text-xs text-brand-muted mt-0.5">
-                        Define los importes de desarrollo, cuota de mantenimiento y forma de pago.
-                      </p>
+                    <div className="border-b border-brand-border pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                      <div>
+                        <h3 className="font-display text-lg font-bold tracking-tight text-brand-text flex items-center gap-2">
+                          <IconDollar className="w-5 h-5" />
+                          <span>Presupuesto & Condiciones Financieras</span>
+                        </h3>
+                        <p className="text-xs text-brand-muted mt-0.5">
+                          Define las opciones de desarrollo, mantenimiento, enlace al documento de Google y condiciones (+ IVA).
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="text-[10px] font-mono uppercase bg-amber-100 text-amber-900 border border-amber-300 font-bold px-2.5 py-1">
+                          + IVA INCLUIDO
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handleSavePresupuestoExplicit}
+                          className="bg-brand-dark text-white font-display text-xs uppercase tracking-wider font-semibold px-4 py-2 hover:bg-zinc-800 transition-colors flex items-center gap-1.5"
+                        >
+                          <IconCheck className="w-4 h-4 text-emerald-400" />
+                          <span>Guardar Presupuesto</span>
+                        </button>
+                      </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="space-y-4 bg-brand-bg p-6 border border-brand-border">
-                        <div>
-                          <label className="block font-display text-xs font-semibold uppercase tracking-wider text-brand-text mb-1">
-                            Precio de Desarrollo (€)
-                          </label>
-                          <input
-                            type="text"
-                            placeholder="ej: 1200 €"
-                            value={selectedProject.presupuesto?.desarrollo || ''}
-                            onChange={(e) => handleUpdatePresupuesto('desarrollo', e.target.value)}
-                            className="w-full border border-brand-border bg-white text-brand-text px-3 py-2 text-sm font-mono focus:outline-none focus:border-brand-dark rounded-none"
-                          />
+                    <form onSubmit={handleSavePresupuestoExplicit} className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                      <div className="space-y-5">
+                        
+                        {/* OPCIÓN 1 */}
+                        <div className="bg-brand-bg p-5 border border-brand-border space-y-4">
+                          <div className="flex justify-between items-center border-b border-brand-border/60 pb-2">
+                            <h4 className="font-display text-xs font-bold uppercase tracking-wider text-brand-text flex items-center gap-2">
+                              <span className="w-5 h-5 bg-brand-dark text-white rounded-full flex items-center justify-center text-[10px] font-mono">1</span>
+                              <span>Opción 1 de Presupuesto (+ IVA)</span>
+                            </h4>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                              <label className="block font-display text-[11px] font-semibold uppercase tracking-wider text-brand-text mb-1">
+                                Precio Desarrollo (€)
+                              </label>
+                              <input
+                                type="text"
+                                placeholder="ej: 1.200 €"
+                                value={selectedProject.opcion1_desarrollo || ''}
+                                onChange={(e) => handleUpdatePresupuesto('opcion1_desarrollo', e.target.value)}
+                                className="w-full border border-brand-border bg-white text-brand-text px-3 py-2 text-sm font-mono focus:outline-none focus:border-brand-dark rounded-none"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block font-display text-[11px] font-semibold uppercase tracking-wider text-brand-text mb-1">
+                                Mantenimiento (€/mes)
+                              </label>
+                              <input
+                                type="text"
+                                placeholder="ej: 50 €/mes"
+                                value={selectedProject.opcion1_mantenimiento || ''}
+                                onChange={(e) => handleUpdatePresupuesto('opcion1_mantenimiento', e.target.value)}
+                                className="w-full border border-brand-border bg-white text-brand-text px-3 py-2 text-sm font-mono focus:outline-none focus:border-brand-dark rounded-none"
+                              />
+                            </div>
+                          </div>
                         </div>
 
-                        <div>
-                          <label className="block font-display text-xs font-semibold uppercase tracking-wider text-brand-text mb-1">
-                            Cuota de Mantenimiento (€/mes)
-                          </label>
-                          <input
-                            type="text"
-                            placeholder="ej: 50 €/mes"
-                            value={selectedProject.presupuesto?.mantenimiento || ''}
-                            onChange={(e) => handleUpdatePresupuesto('mantenimiento', e.target.value)}
-                            className="w-full border border-brand-border bg-white text-brand-text px-3 py-2 text-sm font-mono focus:outline-none focus:border-brand-dark rounded-none"
-                          />
+                        {/* OPCIÓN 2 */}
+                        <div className="bg-brand-bg p-5 border border-brand-border space-y-4">
+                          <div className="flex justify-between items-center border-b border-brand-border/60 pb-2">
+                            <h4 className="font-display text-xs font-bold uppercase tracking-wider text-brand-text flex items-center gap-2">
+                              <span className="w-5 h-5 bg-brand-dark text-white rounded-full flex items-center justify-center text-[10px] font-mono">2</span>
+                              <span>Opción 2 de Presupuesto (+ IVA)</span>
+                            </h4>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                              <label className="block font-display text-[11px] font-semibold uppercase tracking-wider text-brand-text mb-1">
+                                Precio Desarrollo (€)
+                              </label>
+                              <input
+                                type="text"
+                                placeholder="ej: 1.800 €"
+                                value={selectedProject.opcion2_desarrollo || ''}
+                                onChange={(e) => handleUpdatePresupuesto('opcion2_desarrollo', e.target.value)}
+                                className="w-full border border-brand-border bg-white text-brand-text px-3 py-2 text-sm font-mono focus:outline-none focus:border-brand-dark rounded-none"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block font-display text-[11px] font-semibold uppercase tracking-wider text-brand-text mb-1">
+                                Mantenimiento (€/mes)
+                              </label>
+                              <input
+                                type="text"
+                                placeholder="ej: 80 €/mes"
+                                value={selectedProject.opcion2_mantenimiento || ''}
+                                onChange={(e) => handleUpdatePresupuesto('opcion2_mantenimiento', e.target.value)}
+                                className="w-full border border-brand-border bg-white text-brand-text px-3 py-2 text-sm font-mono focus:outline-none focus:border-brand-dark rounded-none"
+                              />
+                            </div>
+                          </div>
                         </div>
 
-                        <div>
-                          <label className="block font-display text-xs font-semibold uppercase tracking-wider text-brand-text mb-1">
-                            Notas y Condiciones de Pago
-                          </label>
-                          <textarea
-                            rows={4}
-                            placeholder="ej: 50% por adelantado, 50% a la entrega. Incluye hosting y dominio el primer año..."
-                            value={selectedProject.presupuesto?.notas || ''}
-                            onChange={(e) => handleUpdatePresupuesto('notas', e.target.value)}
-                            className="w-full border border-brand-border bg-white text-brand-text p-3 text-xs font-sans focus:outline-none focus:border-brand-dark rounded-none"
-                          />
+                        {/* Google Doc & Notes */}
+                        <div className="bg-brand-bg p-5 border border-brand-border space-y-4">
+                          <div>
+                            <label className="block font-display text-xs font-semibold uppercase tracking-wider text-brand-text mb-1">
+                              Enlace a Documento de Google Docs / Drive
+                            </label>
+                            <div className="space-y-2">
+                              <input
+                                type="url"
+                                placeholder="https://docs.google.com/document/d/..."
+                                value={selectedProject.google_doc_url || ''}
+                                onChange={(e) => handleUpdatePresupuesto('google_doc_url', e.target.value)}
+                                className="w-full border border-brand-border bg-white text-brand-text px-3 py-2 text-xs font-mono focus:outline-none focus:border-brand-dark rounded-none"
+                              />
+                              {selectedProject.google_doc_url && (
+                                <a
+                                  href={selectedProject.google_doc_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 text-xs font-display font-semibold uppercase tracking-wider text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-3 py-1.5 transition-colors"
+                                >
+                                  <IconExternalLink className="w-3.5 h-3.5" />
+                                  <span>Abrir Documento en Google Docs</span>
+                                </a>
+                              )}
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="block font-display text-xs font-semibold uppercase tracking-wider text-brand-text mb-1">
+                              Notas y Condiciones de Pago
+                            </label>
+                            <textarea
+                              rows={3}
+                              placeholder="ej: 50% por adelantado, 50% a la entrega. Precios más IVA vigente..."
+                              value={selectedProject.notas_presupuesto || ''}
+                              onChange={(e) => handleUpdatePresupuesto('notas_presupuesto', e.target.value)}
+                              className="w-full border border-brand-border bg-white text-brand-text p-3 text-xs font-sans focus:outline-none focus:border-brand-dark rounded-none"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Explicit Save Button at bottom */}
+                        <div className="pt-2 flex justify-start">
+                          <button
+                            type="submit"
+                            className="bg-brand-dark text-white font-display text-xs uppercase tracking-wider font-semibold px-6 py-3 hover:bg-zinc-800 transition-colors flex items-center gap-2 shadow-sm"
+                          >
+                            <IconCheck className="w-4 h-4 text-emerald-400" />
+                            <span>Guardar Presupuesto</span>
+                          </button>
                         </div>
                       </div>
 
                       {/* Budget Summary Card */}
                       <div className="border border-brand-border p-6 bg-white space-y-6 flex flex-col justify-between">
                         <div>
-                          <span className="font-display text-xs font-semibold uppercase tracking-widest text-brand-muted">
-                            Resumen Financiero
-                          </span>
-                          <h4 className="font-display text-xl font-bold tracking-tight text-brand-text mt-1">
-                            Ficha de Facturación
-                          </h4>
-
-                          <div className="space-y-4 mt-6">
-                            <div className="flex justify-between items-center border-b border-brand-border pb-3">
-                              <span className="text-xs text-brand-muted uppercase font-display font-semibold">Desarrollo Inicial:</span>
-                              <span className="font-mono text-base font-bold text-brand-text">
-                                {selectedProject.presupuesto?.desarrollo ? `${selectedProject.presupuesto.desarrollo} €` : '—'}
+                          <div className="flex justify-between items-start">
+                            <div>
+                              <span className="font-display text-xs font-semibold uppercase tracking-widest text-brand-muted">
+                                Resumen Financiero
                               </span>
+                              <h4 className="font-display text-xl font-bold tracking-tight text-brand-text mt-1">
+                                Ficha de Facturación
+                              </h4>
+                            </div>
+                            <span className="text-[10px] font-mono uppercase bg-amber-100 text-amber-900 border border-amber-300 font-bold px-2 py-0.5">
+                              PRECIOS + IVA
+                            </span>
+                          </div>
+
+                          <div className="space-y-5 mt-6">
+                            {/* OPCIÓN 1 CARD */}
+                            <div className="p-4 bg-brand-bg border border-brand-border space-y-2">
+                              <span className="font-display text-xs font-bold uppercase tracking-wider text-brand-text block border-b border-brand-border/60 pb-1">
+                                OPCIÓN 1 (+ IVA)
+                              </span>
+                              <div className="flex justify-between items-center text-xs">
+                                <span className="text-brand-muted uppercase font-display font-semibold">Desarrollo:</span>
+                                <span className="font-mono text-sm font-bold text-brand-text">
+                                  {formatPrecioConIVA(selectedProject.opcion1_desarrollo)}
+                                </span>
+                              </div>
+                              <div className="flex justify-between items-center text-xs">
+                                <span className="text-brand-muted uppercase font-display font-semibold">Mantenimiento:</span>
+                                <span className="font-mono text-sm font-bold text-blue-700">
+                                  {formatPrecioConIVA(selectedProject.opcion1_mantenimiento, '€/mes')}
+                                </span>
+                              </div>
                             </div>
 
-                            <div className="flex justify-between items-center border-b border-brand-border pb-3">
-                              <span className="text-xs text-brand-muted uppercase font-display font-semibold">Mantenimiento Mensual:</span>
-                              <span className="font-mono text-base font-bold text-blue-700">
-                                {selectedProject.presupuesto?.mantenimiento ? `${selectedProject.presupuesto.mantenimiento} €/mes` : '—'}
+                            {/* OPCIÓN 2 CARD */}
+                            <div className="p-4 bg-brand-bg border border-brand-border space-y-2">
+                              <span className="font-display text-xs font-bold uppercase tracking-wider text-brand-text block border-b border-brand-border/60 pb-1">
+                                OPCIÓN 2 (+ IVA)
                               </span>
+                              <div className="flex justify-between items-center text-xs">
+                                <span className="text-brand-muted uppercase font-display font-semibold">Desarrollo:</span>
+                                <span className="font-mono text-sm font-bold text-brand-text">
+                                  {formatPrecioConIVA(selectedProject.opcion2_desarrollo)}
+                                </span>
+                              </div>
+                              <div className="flex justify-between items-center text-xs">
+                                <span className="text-brand-muted uppercase font-display font-semibold">Mantenimiento:</span>
+                                <span className="font-mono text-sm font-bold text-blue-700">
+                                  {formatPrecioConIVA(selectedProject.opcion2_mantenimiento, '€/mes')}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* GOOGLE DOC ROW */}
+                            <div className="flex justify-between items-center border-b border-brand-border pb-3">
+                              <span className="text-xs text-brand-muted uppercase font-display font-semibold">Documento Google:</span>
+                              {selectedProject.google_doc_url ? (
+                                <a
+                                  href={selectedProject.google_doc_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-xs font-mono font-bold text-blue-700 hover:underline"
+                                >
+                                  <span>Abrir Doc</span>
+                                  <IconExternalLink className="w-3 h-3" />
+                                </a>
+                              ) : (
+                                <span className="font-mono text-xs text-brand-muted">— Sin enlace</span>
+                              )}
                             </div>
                           </div>
                         </div>
 
                         <div className="p-4 bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 font-mono flex items-center gap-2">
                           <IconCheck className="w-4 h-4 text-emerald-700 shrink-0" />
-                          <span>Los cambios se guardan automáticamente al escribir.</span>
+                          <span>Pulsa "Guardar Presupuesto" para guardar los cambios (+ IVA incluido).</span>
                         </div>
                       </div>
-                    </div>
+                    </form>
                   </div>
                 )}
 
@@ -2219,9 +2568,23 @@ export default function AdminPanel() {
                               <span>•</span>
                               <span>OBJETIVOS: {proy.objetivos_proyecto?.filter(o => o.completado).length || 0}/{proy.objetivos_proyecto?.length || 0}</span>
                               <span>•</span>
-                              <span>DESARROLLO: {proy.presupuesto?.desarrollo ? `${proy.presupuesto.desarrollo} €` : '—'}</span>
+                              <span>OPCIÓN 1: {formatPrecioConIVA(proy.presupuesto?.opcion1_desarrollo ?? proy.presupuesto?.desarrollo)}</span>
                               <span>•</span>
-                              <span>MANTENIMIENTO: {proy.presupuesto?.mantenimiento ? `${proy.presupuesto.mantenimiento} €/mes` : '—'}</span>
+                              <span>OPCIÓN 2: {formatPrecioConIVA(proy.presupuesto?.opcion2_desarrollo)}</span>
+                              {proy.presupuesto?.google_doc_url && (
+                                <>
+                                  <span>•</span>
+                                  <a
+                                    href={proy.presupuesto.google_doc_url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-blue-700 hover:underline flex items-center gap-1 font-semibold"
+                                  >
+                                    <IconExternalLink className="w-3 h-3" />
+                                    <span>DOC PRESUPUESTO</span>
+                                  </a>
+                                </>
+                              )}
                             </div>
                           </div>
                         ))}
