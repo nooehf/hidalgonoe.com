@@ -190,21 +190,30 @@ export async function GET(request: Request) {
             if (!pdfRes.ok) return []
             
             const arrayBuffer = await pdfRes.arrayBuffer()
-            const text = await parsePdfText(arrayBuffer)
+            const rawText = await parsePdfText(arrayBuffer)
             
-            const regex = /(\d+\s*-\s*[^\.\n]+)\.\s*(Constitución\.[\s\S]*?Datos registrales\.[\s\S]*?\([\s\S]*?\)\.)/g
+            // Clean BOE official page headers, footers and page number noise
+            const cleanText = rawText
+              .replace(/BOLETÍN OFICIAL DEL REGISTRO MERCANTIL[\s\S]*?https:\/\/www\.boe\.es/gi, '')
+              .replace(/cve:\s*BORME-[A-Z0-9-]+/gi, '')
+              .replace(/--\s*\d+\s*of\s*\d+\s*--/gi, '')
+              .replace(/Núm\.\s*\d+[\s\S]*?Pág\.\s*\d+/gi, '')
+
+            const regex = /(\d{5,7}\s*-\s*[^.\n]+)\.\s*(Constitución\.[\s\S]*?)(?=\n\d{5,7}\s*-|\n[A-ZÁÉÍÓÚÑ\s]{4,}|\z)/gi
             let match: RegExpExecArray | null
             
-            while ((match = regex.exec(text)) !== null) {
+            while ((match = regex.exec(cleanText)) !== null) {
               const empresa = match[1].trim()
               const constitucionText = match[2].trim()
               
-              itemsFound.push({
-                fecha: dateStr,
-                provincia: pdfItem.titulo,
-                empresa_nombre: empresa,
-                texto_constitucion: constitucionText
-              })
+              if (empresa && constitucionText) {
+                itemsFound.push({
+                  fecha: dateStr,
+                  provincia: pdfItem.titulo,
+                  empresa_nombre: empresa,
+                  texto_constitucion: constitucionText
+                })
+              }
             }
           } catch (e) {
             console.error(`Error processing PDF ${pdfItem.pdfUrl}:`, e)

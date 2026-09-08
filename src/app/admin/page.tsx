@@ -163,6 +163,7 @@ function clasificarBormeItem(texto?: string): BormePrioridad {
   // 1. Alta Prioridad Keywords (Direct Web & Business Potential)
   const keywordsAlta = [
     'restauran', 'hostel', 'cafeter', 'tienda', 'vivienda turístic', 'hotel', 'clínic', 'estétic',
+    'fisioterapia', 'fisioterap', 'salud', 'psicolog', 'veterinari', 'médic', 'medicina',
     'peluquer', 'belleza', 'odontol', 'dental', 'agencia', 'marketing', 'publicidad', 'eventos', 'catering',
     'software', 'tecnolog', 'desarrollo web', 'desarrollo de software', 'diseño web', 'diseño gráfico',
     'consultoría digital', 'formación', 'academia', 'gimnasio', 'fitness', 'viajes', 'turismo', 'fotografía',
@@ -908,7 +909,17 @@ export default function AdminPanel() {
 
   // Classified and Filtered BORME Constituciones
   const filteredConstituciones = useMemo(() => {
-    const classified = constituciones.map(item => ({
+    // Deduplicate entries by company name and date
+    const uniqueMap = new Map<string, any>()
+    constituciones.forEach(item => {
+      const key = `${item.empresa_nombre?.toLowerCase().trim()}-${item.fecha}`
+      if (!uniqueMap.has(key)) {
+        uniqueMap.set(key, item)
+      }
+    })
+    const uniqueConstituciones = Array.from(uniqueMap.values())
+
+    const classified = uniqueConstituciones.map(item => ({
       ...item,
       prioridad: clasificarBormeItem(item.texto_constitucion)
     }))
