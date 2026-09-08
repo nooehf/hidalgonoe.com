@@ -149,6 +149,61 @@ function formatPrecioConIVA(val?: string | number, suffix = '€'): string {
   return `${str} ${suffix} + IVA`
 }
 
+interface BormePrioridad {
+  nivel: 'ALTA' | 'MEDIA' | 'BAJA'
+  label: string
+  colorBadge: string
+  keywordsEncontradas: string[]
+}
+
+function clasificarBormeItem(texto?: string): BormePrioridad {
+  if (!texto) return { nivel: 'MEDIA', label: 'INTERÉS MEDIO', colorBadge: 'bg-blue-50 text-blue-900 border-blue-300', keywordsEncontradas: [] }
+  const lower = texto.toLowerCase()
+
+  // 1. Alta Prioridad Keywords (Direct Web & Business Potential)
+  const keywordsAlta = [
+    'restauran', 'hostel', 'cafeter', 'tienda', 'vivienda turístic', 'hotel', 'clínic', 'estétic',
+    'peluquer', 'belleza', 'odontol', 'dental', 'agencia', 'marketing', 'publicidad', 'eventos', 'catering',
+    'software', 'tecnolog', 'desarrollo web', 'desarrollo de software', 'diseño web', 'diseño gráfico',
+    'consultoría digital', 'formación', 'academia', 'gimnasio', 'fitness', 'viajes', 'turismo', 'fotografía',
+    'moda', 'calzado', 'comercio electrónico', 'comercio al por menor', 'venta online', 'e-commerce', 'plataforma web'
+  ]
+
+  // 2. Patrimonial / Baja Prioridad Keywords
+  const keywordsBaja = [
+    'holding', 'patrimonial', 'tenencia de valores', 'arrendamiento de inmuebles propios', 'compraventa de finca',
+    'sociedad patrimonial', 'gestión de activos patrimoniales', 'inversiones inmobiliarias propias'
+  ]
+
+  const encontradasAlta = keywordsAlta.filter(k => lower.includes(k))
+  const encontradasBaja = keywordsBaja.filter(k => lower.includes(k))
+
+  if (encontradasAlta.length > 0) {
+    return {
+      nivel: 'ALTA',
+      label: '🔥 ALTA PRIORIDAD',
+      colorBadge: 'bg-emerald-100 text-emerald-900 border-emerald-300 font-bold',
+      keywordsEncontradas: encontradasAlta
+    }
+  }
+
+  if (encontradasBaja.length > 0) {
+    return {
+      nivel: 'BAJA',
+      label: '📁 PATRIMONIAL / BAJA',
+      colorBadge: 'bg-zinc-100 text-zinc-600 border-zinc-300',
+      keywordsEncontradas: encontradasBaja
+    }
+  }
+
+  return {
+    nivel: 'MEDIA',
+    label: '⚡ INTERÉS MEDIO',
+    colorBadge: 'bg-blue-50 text-blue-900 border-blue-300',
+    keywordsEncontradas: []
+  }
+}
+
 interface PresupuestoProyecto {
   desarrollo?: string | number
   mantenimiento?: string | number
@@ -208,6 +263,8 @@ export default function AdminPanel() {
   const [loadingProvincias, setLoadingProvincias] = useState(false)
   const [loadingConstituciones, setLoadingConstituciones] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
+  const [bormeFilterNivel, setBormeFilterNivel] = useState<'TODOS' | 'ALTA' | 'MEDIA' | 'BAJA'>('TODOS')
+  const [bormeSortOrder, setBormeSortOrder] = useState<'PRIORIDAD' | 'ORDEN'>('PRIORIDAD')
 
   // Objetivos (Leads / Targets) state
   const [objetivos, setObjetivos] = useState<Objetivo[]>([])
@@ -849,14 +906,30 @@ export default function AdminPanel() {
     return proyectos.find(p => p.id === selectedProjectId) || null
   }, [proyectos, selectedProjectId])
 
-  const filteredConstituciones = constituciones.filter(item => {
-    if (!searchTerm) return true
-    const term = searchTerm.toLowerCase()
-    return (
-      item.empresa_nombre?.toLowerCase().includes(term) ||
-      item.texto_constitucion?.toLowerCase().includes(term)
-    )
-  })
+  // Classified and Filtered BORME Constituciones
+  const filteredConstituciones = useMemo(() => {
+    const classified = constituciones.map(item => ({
+      ...item,
+      prioridad: clasificarBormeItem(item.texto_constitucion)
+    }))
+
+    const filtered = classified.filter(item => {
+      const matchesSearch = !searchTerm ||
+        item.empresa_nombre?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.texto_constitucion?.toLowerCase().includes(searchTerm.toLowerCase())
+      
+      const matchesPrioridad = bormeFilterNivel === 'TODOS' || item.prioridad.nivel === bormeFilterNivel
+
+      return matchesSearch && matchesPrioridad
+    })
+
+    if (bormeSortOrder === 'PRIORIDAD') {
+      const orderMap: Record<string, number> = { ALTA: 1, MEDIA: 2, BAJA: 3 }
+      return [...filtered].sort((a, b) => orderMap[a.prioridad.nivel] - orderMap[b.prioridad.nivel])
+    }
+
+    return filtered
+  }, [constituciones, searchTerm, bormeFilterNivel, bormeSortOrder])
 
   // Filtered Objetivos list
   const filteredObjetivos = useMemo(() => {
@@ -1429,22 +1502,87 @@ export default function AdminPanel() {
                   </div>
                 ) : (
                   <>
-                    <div className="bg-white border border-brand-border p-4 flex flex-col sm:flex-row justify-between items-center gap-4">
-                      <input
-                        type="text"
-                        placeholder="Buscar por empresa u objeto social..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        className="w-full sm:w-96 border border-brand-border bg-brand-bg text-brand-text px-3 py-2 text-xs font-sans focus:outline-none focus:border-brand-dark rounded-none"
-                      />
-                      <div className="text-xs font-mono text-brand-muted">
-                        ENCONTRADAS: {filteredConstituciones.length}
+                    <div className="bg-white border border-brand-border p-5 space-y-4">
+                      {/* Search and Sort Row */}
+                      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                        <input
+                          type="text"
+                          placeholder="Buscar por empresa u objeto social..."
+                          value={searchTerm}
+                          onChange={(e) => setSearchTerm(e.target.value)}
+                          className="w-full sm:w-80 border border-brand-border bg-brand-bg text-brand-text px-3 py-2 text-xs font-sans focus:outline-none focus:border-brand-dark rounded-none"
+                        />
+
+                        <div className="flex items-center gap-2 self-end sm:self-auto text-xs font-sans">
+                          <span className="text-brand-muted font-display font-semibold uppercase text-[10px]">Ordenar por:</span>
+                          <select
+                            value={bormeSortOrder}
+                            onChange={(e) => setBormeSortOrder(e.target.value as any)}
+                            className="border border-brand-border bg-brand-bg text-brand-text px-3 py-1.5 text-xs font-mono focus:outline-none focus:border-brand-dark rounded-none cursor-pointer"
+                          >
+                            <option value="PRIORIDAD">MÁS INTERESANTES PRIMERO (🔥)</option>
+                            <option value="ORDEN">ORDEN DEL BORME</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      {/* Filter Pills Bar */}
+                      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-brand-border/60">
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            onClick={() => setBormeFilterNivel('TODOS')}
+                            className={`px-3 py-1 text-xs font-display font-semibold uppercase tracking-wider border transition-colors ${
+                              bormeFilterNivel === 'TODOS'
+                                ? 'bg-brand-dark text-white border-brand-dark'
+                                : 'bg-brand-bg text-brand-muted border-brand-border hover:border-brand-dark'
+                            }`}
+                          >
+                            TODAS ({constituciones.length})
+                          </button>
+
+                          <button
+                            onClick={() => setBormeFilterNivel('ALTA')}
+                            className={`px-3 py-1 text-xs font-display font-semibold uppercase tracking-wider border transition-colors ${
+                              bormeFilterNivel === 'ALTA'
+                                ? 'bg-emerald-700 text-white border-emerald-700'
+                                : 'bg-emerald-50 text-emerald-900 border-emerald-200 hover:border-emerald-400'
+                            }`}
+                          >
+                            🔥 ALTA PRIORIDAD ({constituciones.filter(c => clasificarBormeItem(c.texto_constitucion).nivel === 'ALTA').length})
+                          </button>
+
+                          <button
+                            onClick={() => setBormeFilterNivel('MEDIA')}
+                            className={`px-3 py-1 text-xs font-display font-semibold uppercase tracking-wider border transition-colors ${
+                              bormeFilterNivel === 'MEDIA'
+                                ? 'bg-blue-700 text-white border-blue-700'
+                                : 'bg-blue-50 text-blue-900 border-blue-200 hover:border-blue-400'
+                            }`}
+                          >
+                            ⚡ INTERÉS MEDIO ({constituciones.filter(c => clasificarBormeItem(c.texto_constitucion).nivel === 'MEDIA').length})
+                          </button>
+
+                          <button
+                            onClick={() => setBormeFilterNivel('BAJA')}
+                            className={`px-3 py-1 text-xs font-display font-semibold uppercase tracking-wider border transition-colors ${
+                              bormeFilterNivel === 'BAJA'
+                                ? 'bg-zinc-700 text-white border-zinc-700'
+                                : 'bg-zinc-100 text-zinc-700 border-zinc-300 hover:border-zinc-500'
+                            }`}
+                          >
+                            📁 PATRIMONIAL / BAJA ({constituciones.filter(c => clasificarBormeItem(c.texto_constitucion).nivel === 'BAJA').length})
+                          </button>
+                        </div>
+
+                        <span className="text-xs font-mono text-brand-muted">
+                          MOSTRANDO: {filteredConstituciones.length} / {constituciones.length}
+                        </span>
                       </div>
                     </div>
 
                     {filteredConstituciones.length === 0 ? (
                       <div className="text-center py-16 text-brand-muted bg-white border border-dashed border-brand-border font-sans text-xs">
-                        No se encontraron actos de constitución inscritos para la selección actual.
+                        No se encontraron actos de constitución para los filtros seleccionados.
                       </div>
                     ) : (
                       filteredConstituciones.map((item, index) => {
@@ -1452,12 +1590,17 @@ export default function AdminPanel() {
                         
                         return (
                           <div key={index} className="bg-white border border-brand-border p-6 space-y-4 hover:border-brand-dark/30 transition-colors">
-                            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-brand-border/60 pb-3">
                               <div>
-                                <h3 className="font-display text-base sm:text-lg font-bold tracking-tight text-brand-text">
-                                  {item.empresa_nombre}
-                                </h3>
-                                <span className="inline-block mt-1 font-mono text-[10px] border border-brand-border px-2 py-0.5 text-brand-muted uppercase">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <h3 className="font-display text-base sm:text-lg font-bold tracking-tight text-brand-text">
+                                    {item.empresa_nombre}
+                                  </h3>
+                                  <span className={`text-[10px] font-mono border px-2 py-0.5 uppercase ${item.prioridad.colorBadge}`}>
+                                    {item.prioridad.label}
+                                  </span>
+                                </div>
+                                <span className="inline-block mt-1 font-mono text-[10px] text-brand-muted uppercase">
                                   PROVINCIA: {item.provincia || 'DESCONOCIDA'}
                                 </span>
                               </div>
