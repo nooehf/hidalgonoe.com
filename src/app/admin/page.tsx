@@ -937,14 +937,16 @@ export default function AdminPanel() {
       }
     })
     
-    const uniqueList = Array.from(uniqueMap.values()).map(item => {
-      const empNombre = item.empresa_nombre || item.empresa || item.nombre || 'EMPRESA CONSTITUIDA'
-      return {
-        ...item,
-        empresa_nombre: empNombre,
-        prioridad: clasificarBormeItem(item.texto_constitucion, empNombre)
-      }
-    })
+    const uniqueList = Array.from(uniqueMap.values())
+      .filter(item => item.texto_constitucion && item.texto_constitucion.trim().length > 5)
+      .map(item => {
+        const empNombre = item.empresa_nombre || item.empresa || item.nombre || 'EMPRESA CONSTITUIDA'
+        return {
+          ...item,
+          empresa_nombre: empNombre,
+          prioridad: clasificarBormeItem(item.texto_constitucion, empNombre)
+        }
+      })
 
     const filtered = uniqueList.filter(item => {
       const matchesSearch = !searchTerm ||

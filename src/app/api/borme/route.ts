@@ -143,7 +143,13 @@ export async function GET(request: Request) {
         if (data.length < pageSize) break
         from += pageSize
       }
-      return allRows
+      
+      // Filter out any broken/truncated cached rows (saved by old parser)
+      return allRows.filter(d => 
+        d.texto_constitucion && 
+        d.texto_constitucion.length >= 50 && 
+        (d.texto_constitucion.toLowerCase().includes('objeto') || d.texto_constitucion.toLowerCase().includes('comienzo'))
+      )
     }
 
     let targetItems = sectionAItems
@@ -153,19 +159,13 @@ export async function GET(request: Request) {
       const existingData = await fetchAllFromSupabase(selectedProvincia)
 
       if (existingData && existingData.length > 0) {
-        const isCacheValid = existingData.some(d => d.texto_constitucion && d.texto_constitucion.toLowerCase().includes('objeto'))
-        if (isCacheValid) {
-          return NextResponse.json({ 
-            success: true, 
-            source: 'database', 
-            provincia: selectedProvincia,
-            total_found: existingData.length, 
-            data: existingData 
-          })
-        } else {
-          // Invalidate incomplete cache from old parser
-          await supabase.from('borme_constituciones').delete().eq('fecha', dateStr).ilike('provincia', `%${selectedProvincia}%`)
-        }
+        return NextResponse.json({ 
+          success: true, 
+          source: 'database', 
+          provincia: selectedProvincia,
+          total_found: existingData.length, 
+          data: existingData 
+        })
       }
       
       targetItems = sectionAItems.filter(i => i.titulo.toLowerCase() === selectedProvincia.toLowerCase() || i.titulo.toLowerCase().includes(selectedProvincia.toLowerCase()))
@@ -180,34 +180,27 @@ export async function GET(request: Request) {
       const existingData = await fetchAllFromSupabase()
 
       if (existingData && existingData.length > 0) {
-        const isCacheValid = existingData.some(d => d.texto_constitucion && d.texto_constitucion.toLowerCase().includes('objeto'))
+        // Check which provinces we already have in database
+        const dbProvinciasNorm = new Set(existingData.map(d => (d.provincia || '').toLowerCase().trim()))
         
-        if (!isCacheValid) {
-          // Invalidate incomplete cache from old parser
-          await supabase.from('borme_constituciones').delete().eq('fecha', dateStr)
-        } else {
-          // Check which provinces we already have in database
-          const dbProvinciasNorm = new Set(existingData.map(d => (d.provincia || '').toLowerCase().trim()))
-          
-          // Determine missing items from BOE sumario
-          const missingItems = sectionAItems.filter(item => {
-            const itemProvNorm = item.titulo.toLowerCase().trim()
-            return !Array.from(dbProvinciasNorm).some(dbP => dbP.includes(itemProvNorm) || itemProvNorm.includes(dbP))
+        // Determine missing items from BOE sumario
+        const missingItems = sectionAItems.filter(item => {
+          const itemProvNorm = item.titulo.toLowerCase().trim()
+          return !Array.from(dbProvinciasNorm).some(dbP => dbP.includes(itemProvNorm) || itemProvNorm.includes(dbP))
+        })
+
+        if (missingItems.length === 0) {
+          return NextResponse.json({ 
+            success: true, 
+            source: 'database', 
+            provincia: 'ALL',
+            total_found: existingData.length, 
+            data: existingData 
           })
-
-          if (missingItems.length === 0) {
-            return NextResponse.json({ 
-              success: true, 
-              source: 'database', 
-              provincia: 'ALL',
-              total_found: existingData.length, 
-              data: existingData 
-            })
-          }
-
-          // Only fetch missing provinces
-          targetItems = missingItems
         }
+
+        // Only fetch missing provinces
+        targetItems = missingItems
       }
     }
 
@@ -231,19 +224,30 @@ export async function GET(request: Request) {
             const arrayBuffer = await pdfRes.arrayBuffer()
             const rawText = await parsePdfText(arrayBuffer)
             
-            // Clean BOE official page headers, footers and page number noise
+            // Clean BOE official page headers, footers and page number noise safely without wiping page content
             const cleanText = rawText
-              .replace(/BOLETÍN OFICIAL DEL REGISTRO MERCANTIL[\s\S]*?https:\/\/www\.boe\.es/gi, '')
+              .replace(/BOLETÍN OFICIAL DEL REGISTRO MERCANTIL/gi, '')
+              .replace(/https:\/\/www\.boe\.es/gi, '')
               .replace(/cve:\s*BORME-[A-Z0-9-]+/gi, '')
+              .replace(/D\.L\.:\s*M-\d+-\d+/gi, '')
+              .replace(/ISSN:\s*\d+-\d+/gi, '')
               .replace(/--\s*\d+\s*of\s*\d+\s*--/gi, '')
-              .replace(/Núm\.\s*\d+[\s\S]*?Pág\.\s*\d+/gi, '')
+              .replace(/Núm\.\s*\d+.*?Pág\.\s*\d+/gi, '')
+              .replace(/SECCIÓN\s+(?:PRIMERA|SEGUNDA)/gi, '')
+              .replace(/Empresarios\s*Actos\s*inscritos/gi, '')
 
-            const regex = /(\d{4,8}\s*-\s*[^.\n]+)\.\s*(Constituci[óo]n\.[\s\S]*?)(?=\n\d{4,8}\s*-|\n\s*(?:SECCI[ÓO]N|BOLET[ÍI]N|ÍNDICE|INDICE)|\z)/gi
+            // Extract entries: match company name and full text until the start of the next company entry (\d{4,8} - ...)
+            const regex = /(\d{4,8}\s*-\s*[^.\n]+)\.\s*(Constituci[óo]n\.[\s\S]*?)(?=\n\d{4,8}\s*-\s*[A-ZÁÉÍÓÚÑ0-9]|$)/gi
             let match: RegExpExecArray | null
             
             while ((match = regex.exec(cleanText)) !== null) {
               const empresa = match[1].trim()
-              const constitucionText = match[2].trim()
+              // Clean multi-line whitespace and leftover page header remnants inside the constitution text
+              const constitucionText = match[2]
+                .replace(/\s+/g, ' ')
+                .replace(/cve:\s*BORME-[A-Z0-9-]+/gi, '')
+                .replace(/https:\/\/www\.boe\.es/gi, '')
+                .trim()
               
               if (empresa && constitucionText) {
                 itemsFound.push({
@@ -266,29 +270,28 @@ export async function GET(request: Request) {
       }
     }
 
-    // Save to Supabase if any found
+    // Attempt best-effort cache save to Supabase
     if (constituciones.length > 0) {
-      if (selectedProvincia !== 'ALL') {
-        await supabase.from('borme_constituciones').delete().eq('fecha', dateStr).ilike('provincia', `%${selectedProvincia}%`)
-      }
-      const { error: insertError } = await supabase
-        .from('borme_constituciones')
-        .insert(constituciones)
-      
-      if (insertError) {
-        console.error("Notice: Failed to save to Supabase:", insertError.message)
+      try {
+        if (selectedProvincia !== 'ALL') {
+          await supabase.from('borme_constituciones').delete().eq('fecha', dateStr).ilike('provincia', `%${selectedProvincia}%`)
+        }
+        await supabase.from('borme_constituciones').insert(constituciones)
+      } catch (e) {
+        console.error("Notice: Supabase cache insert skipped:", e)
       }
     }
 
-    // Always query complete dataset for the response
-    const finalData = await fetchAllFromSupabase(selectedProvincia === 'ALL' ? undefined : selectedProvincia)
+    // Try fetching aggregated data from Supabase, or fallback to freshly parsed constituciones
+    const dbData = await fetchAllFromSupabase(selectedProvincia === 'ALL' ? undefined : selectedProvincia)
+    const returnData = (dbData && dbData.length > 0) ? dbData : constituciones
 
     return NextResponse.json({ 
       success: true, 
-      source: 'boe',
+      source: constituciones.length > 0 ? 'boe' : 'database',
       provincia: selectedProvincia,
-      total_found: finalData.length,
-      data: finalData 
+      total_found: returnData.length,
+      data: returnData 
     })
 
   } catch (error: any) {
