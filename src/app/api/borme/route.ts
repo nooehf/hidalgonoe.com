@@ -122,52 +122,91 @@ export async function GET(request: Request) {
       })
     }
 
-    // MODE 2: Query database or fetch PDFs for requested provincia / ALL
-    const targetItems = selectedProvincia === 'ALL' 
-      ? sectionAItems 
-      : sectionAItems.filter(i => i.titulo.toLowerCase() === selectedProvincia.toLowerCase() || i.titulo.toLowerCase().includes(selectedProvincia.toLowerCase()))
+    // Helper to fetch all rows for dateStr from Supabase without 1000 row truncation limit
+    const fetchAllFromSupabase = async (filterProvincia?: string) => {
+      let allRows: any[] = []
+      let from = 0
+      const pageSize = 1000
+      while (true) {
+        let query = supabase
+          .from('borme_constituciones')
+          .select('*')
+          .eq('fecha', dateStr)
+        
+        if (filterProvincia) {
+          query = query.ilike('provincia', `%${filterProvincia}%`)
+        }
 
-    if (targetItems.length === 0) {
-      return NextResponse.json({
-        success: false,
-        message: `La provincia "${selectedProvincia}" no tiene publicaciones en la fecha ${displayDate}.`
-      }, { status: 404 })
+        const { data, error } = await query.range(from, from + pageSize - 1)
+        if (error || !data || data.length === 0) break
+        allRows.push(...data)
+        if (data.length < pageSize) break
+        from += pageSize
+      }
+      return allRows
     }
 
-    // Check Supabase cache for selected provincia / ALL
+    let targetItems = sectionAItems
+
+    // MODE 2: Query database or fetch PDFs for requested provincia / ALL
     if (selectedProvincia !== 'ALL') {
-      const { data: existingData } = await supabase
-        .from('borme_constituciones')
-        .select('*')
-        .eq('fecha', dateStr)
-        .ilike('provincia', `%${selectedProvincia}%`)
+      const existingData = await fetchAllFromSupabase(selectedProvincia)
 
       if (existingData && existingData.length > 0) {
-        return NextResponse.json({ 
-          success: true, 
-          source: 'database', 
-          provincia: selectedProvincia,
-          total_found: existingData.length, 
-          data: existingData 
-        })
-      }
-    } else {
-      const { data: existingData } = await supabase
-        .from('borme_constituciones')
-        .select('*')
-        .eq('fecha', dateStr)
-
-      // If database contains entries for all available provinces
-      if (existingData && existingData.length > 0) {
-        const dbProvincias = new Set(existingData.map(d => d.provincia))
-        if (dbProvincias.size >= availableProvincias.length * 0.8) {
+        const isCacheValid = existingData.some(d => d.texto_constitucion && d.texto_constitucion.toLowerCase().includes('objeto'))
+        if (isCacheValid) {
           return NextResponse.json({ 
             success: true, 
             source: 'database', 
-            provincia: 'ALL',
+            provincia: selectedProvincia,
             total_found: existingData.length, 
             data: existingData 
           })
+        } else {
+          // Invalidate incomplete cache from old parser
+          await supabase.from('borme_constituciones').delete().eq('fecha', dateStr).ilike('provincia', `%${selectedProvincia}%`)
+        }
+      }
+      
+      targetItems = sectionAItems.filter(i => i.titulo.toLowerCase() === selectedProvincia.toLowerCase() || i.titulo.toLowerCase().includes(selectedProvincia.toLowerCase()))
+      if (targetItems.length === 0) {
+        return NextResponse.json({
+          success: false,
+          message: `La provincia "${selectedProvincia}" no tiene publicaciones en la fecha ${displayDate}.`
+        }, { status: 404 })
+      }
+
+    } else {
+      const existingData = await fetchAllFromSupabase()
+
+      if (existingData && existingData.length > 0) {
+        const isCacheValid = existingData.some(d => d.texto_constitucion && d.texto_constitucion.toLowerCase().includes('objeto'))
+        
+        if (!isCacheValid) {
+          // Invalidate incomplete cache from old parser
+          await supabase.from('borme_constituciones').delete().eq('fecha', dateStr)
+        } else {
+          // Check which provinces we already have in database
+          const dbProvinciasNorm = new Set(existingData.map(d => (d.provincia || '').toLowerCase().trim()))
+          
+          // Determine missing items from BOE sumario
+          const missingItems = sectionAItems.filter(item => {
+            const itemProvNorm = item.titulo.toLowerCase().trim()
+            return !Array.from(dbProvinciasNorm).some(dbP => dbP.includes(itemProvNorm) || itemProvNorm.includes(dbP))
+          })
+
+          if (missingItems.length === 0) {
+            return NextResponse.json({ 
+              success: true, 
+              source: 'database', 
+              provincia: 'ALL',
+              total_found: existingData.length, 
+              data: existingData 
+            })
+          }
+
+          // Only fetch missing provinces
+          targetItems = missingItems
         }
       }
     }
@@ -199,7 +238,7 @@ export async function GET(request: Request) {
               .replace(/--\s*\d+\s*of\s*\d+\s*--/gi, '')
               .replace(/Núm\.\s*\d+[\s\S]*?Pág\.\s*\d+/gi, '')
 
-            const regex = /(\d{5,7}\s*-\s*[^.\n]+)\.\s*(Constitución\.[\s\S]*?)(?=\n\d{5,7}\s*-|\n[A-ZÁÉÍÓÚÑ\s]{4,}|\z)/gi
+            const regex = /(\d{4,8}\s*-\s*[^.\n]+)\.\s*(Constituci[óo]n\.[\s\S]*?)(?=\n\d{4,8}\s*-|\n\s*(?:SECCI[ÓO]N|BOLET[ÍI]N|ÍNDICE|INDICE)|\z)/gi
             let match: RegExpExecArray | null
             
             while ((match = regex.exec(cleanText)) !== null) {
@@ -229,6 +268,9 @@ export async function GET(request: Request) {
 
     // Save to Supabase if any found
     if (constituciones.length > 0) {
+      if (selectedProvincia !== 'ALL') {
+        await supabase.from('borme_constituciones').delete().eq('fecha', dateStr).ilike('provincia', `%${selectedProvincia}%`)
+      }
       const { error: insertError } = await supabase
         .from('borme_constituciones')
         .insert(constituciones)
@@ -238,12 +280,15 @@ export async function GET(request: Request) {
       }
     }
 
+    // Always query complete dataset for the response
+    const finalData = await fetchAllFromSupabase(selectedProvincia === 'ALL' ? undefined : selectedProvincia)
+
     return NextResponse.json({ 
       success: true, 
       source: 'boe',
       provincia: selectedProvincia,
-      total_found: constituciones.length,
-      data: constituciones 
+      total_found: finalData.length,
+      data: finalData 
     })
 
   } catch (error: any) {

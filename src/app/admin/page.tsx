@@ -156,28 +156,43 @@ interface BormePrioridad {
   keywordsEncontradas: string[]
 }
 
-function clasificarBormeItem(texto?: string): BormePrioridad {
-  if (!texto) return { nivel: 'MEDIA', label: 'INTERÉS MEDIO', colorBadge: 'bg-blue-50 text-blue-900 border-blue-300', keywordsEncontradas: [] }
-  const lower = texto.toLowerCase()
+function normalizeText(str: string): string {
+  return str
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+}
 
-  // 1. Alta Prioridad Keywords (Direct Web & Business Potential)
+function clasificarBormeItem(texto?: string, empresaNombre?: string): BormePrioridad {
+  const combined = `${empresaNombre || ''} ${texto || ''}`
+  if (!combined.trim()) return { nivel: 'MEDIA', label: 'INTERÉS MEDIO', colorBadge: 'bg-blue-50 text-blue-900 border-blue-300', keywordsEncontradas: [] }
+  
+  const norm = normalizeText(combined)
+
+  // 1. Alta Prioridad Keywords (Direct Web, Software & Business Potential)
   const keywordsAlta = [
-    'restauran', 'hostel', 'cafeter', 'tienda', 'vivienda turístic', 'hotel', 'clínic', 'estétic',
-    'fisioterapia', 'fisioterap', 'salud', 'psicolog', 'veterinari', 'médic', 'medicina',
-    'peluquer', 'belleza', 'odontol', 'dental', 'agencia', 'marketing', 'publicidad', 'eventos', 'catering',
-    'software', 'tecnolog', 'desarrollo web', 'desarrollo de software', 'diseño web', 'diseño gráfico',
-    'consultoría digital', 'formación', 'academia', 'gimnasio', 'fitness', 'viajes', 'turismo', 'fotografía',
-    'moda', 'calzado', 'comercio electrónico', 'comercio al por menor', 'venta online', 'e-commerce', 'plataforma web'
+    // Hostelería & Gastronomía
+    'restauran', 'hostel', 'bar ', 'bares', 'cafeter', 'pub', 'gastronom', 'catering', 'pizzer', 'burg', 'panader', 'pasteler', 'comida', 'coctel', 'helader',
+    // Salud & Cuidado Personal
+    'clinic', 'estetic', 'fisioterap', 'salud', 'psicolog', 'veterin', 'medic', 'peluquer', 'bellez', 'odontol', 'dent', 'podolog', 'masaj', 'optica', 'dermatol',
+    // Turismo & Alojamientos
+    'hotel', 'hostal', 'apartament', 'vivienda turist', 'turism', 'viaje', 'rural',
+    // Comercio & Retail & E-Commerce
+    'tienda', 'comercio', 'comercializac', 'venta', 'distribuc', 'e-commerce', 'ecommerce', 'online', 'moda', 'calzado', 'ropa', 'joyer', 'florister',
+    // Servicios Profesionales, Agencias & Tecnología
+    'software', 'tecnolog', 'desarrollo', 'web', 'diseno', 'marketing', 'publicid', 'agenci', 'evento', 'consultor', 'formac', 'academia', 'gimnasio', 'fitnes', 'deport', 'fotograf', 'estudio', 'producc', 'audiovisual',
+    // Inmobiliarias & Reformas
+    'inmobiliari', 'reforma', 'interioris', 'decorac', 'arquitect'
   ]
 
   // 2. Patrimonial / Baja Prioridad Keywords
   const keywordsBaja = [
     'holding', 'patrimonial', 'tenencia de valores', 'arrendamiento de inmuebles propios', 'compraventa de finca',
-    'sociedad patrimonial', 'gestión de activos patrimoniales', 'inversiones inmobiliarias propias'
+    'sociedad patrimonial', 'gestion de activos patrimoniales', 'inversiones inmobiliarias propias'
   ]
 
-  const encontradasAlta = keywordsAlta.filter(k => lower.includes(k))
-  const encontradasBaja = keywordsBaja.filter(k => lower.includes(k))
+  const encontradasAlta = keywordsAlta.filter(k => norm.includes(k))
+  const encontradasBaja = keywordsBaja.filter(k => norm.includes(k))
 
   if (encontradasAlta.length > 0) {
     return {
@@ -908,23 +923,30 @@ export default function AdminPanel() {
   }, [proyectos, selectedProjectId])
 
   // Classified and Filtered BORME Constituciones
-  const filteredConstituciones = useMemo(() => {
-    // Deduplicate entries by company name and date
+  const { uniqueConstituciones, filteredConstituciones } = useMemo(() => {
+    // Safely deduplicate entries by company name and date
     const uniqueMap = new Map<string, any>()
-    constituciones.forEach(item => {
-      const key = `${item.empresa_nombre?.toLowerCase().trim()}-${item.fecha}`
+    
+    constituciones.forEach((item, idx) => {
+      const nameStr = (item.empresa_nombre || item.empresa || item.nombre || '').toString().toLowerCase().trim()
+      const dateStr = (item.fecha || '').toString().trim()
+      const key = nameStr ? `${nameStr}-${dateStr}` : `item-${idx}`
+      
       if (!uniqueMap.has(key)) {
         uniqueMap.set(key, item)
       }
     })
-    const uniqueConstituciones = Array.from(uniqueMap.values())
+    
+    const uniqueList = Array.from(uniqueMap.values()).map(item => {
+      const empNombre = item.empresa_nombre || item.empresa || item.nombre || 'EMPRESA CONSTITUIDA'
+      return {
+        ...item,
+        empresa_nombre: empNombre,
+        prioridad: clasificarBormeItem(item.texto_constitucion, empNombre)
+      }
+    })
 
-    const classified = uniqueConstituciones.map(item => ({
-      ...item,
-      prioridad: clasificarBormeItem(item.texto_constitucion)
-    }))
-
-    const filtered = classified.filter(item => {
+    const filtered = uniqueList.filter(item => {
       const matchesSearch = !searchTerm ||
         item.empresa_nombre?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         item.texto_constitucion?.toLowerCase().includes(searchTerm.toLowerCase())
@@ -936,10 +958,13 @@ export default function AdminPanel() {
 
     if (bormeSortOrder === 'PRIORIDAD') {
       const orderMap: Record<string, number> = { ALTA: 1, MEDIA: 2, BAJA: 3 }
-      return [...filtered].sort((a, b) => orderMap[a.prioridad.nivel] - orderMap[b.prioridad.nivel])
+      filtered.sort((a, b) => orderMap[a.prioridad.nivel] - orderMap[b.prioridad.nivel])
     }
 
-    return filtered
+    return {
+      uniqueConstituciones: uniqueList,
+      filteredConstituciones: filtered
+    }
   }, [constituciones, searchTerm, bormeFilterNivel, bormeSortOrder])
 
   // Filtered Objetivos list
@@ -1548,7 +1573,7 @@ export default function AdminPanel() {
                                 : 'bg-brand-bg text-brand-muted border-brand-border hover:border-brand-dark'
                             }`}
                           >
-                            TODAS ({constituciones.length})
+                            TODAS ({uniqueConstituciones.length})
                           </button>
 
                           <button
@@ -1559,7 +1584,7 @@ export default function AdminPanel() {
                                 : 'bg-emerald-50 text-emerald-900 border-emerald-200 hover:border-emerald-400'
                             }`}
                           >
-                            🔥 ALTA PRIORIDAD ({constituciones.filter(c => clasificarBormeItem(c.texto_constitucion).nivel === 'ALTA').length})
+                            🔥 ALTA PRIORIDAD ({uniqueConstituciones.filter(c => c.prioridad.nivel === 'ALTA').length})
                           </button>
 
                           <button
@@ -1570,7 +1595,7 @@ export default function AdminPanel() {
                                 : 'bg-blue-50 text-blue-900 border-blue-200 hover:border-blue-400'
                             }`}
                           >
-                            ⚡ INTERÉS MEDIO ({constituciones.filter(c => clasificarBormeItem(c.texto_constitucion).nivel === 'MEDIA').length})
+                            ⚡ INTERÉS MEDIO ({uniqueConstituciones.filter(c => c.prioridad.nivel === 'MEDIA').length})
                           </button>
 
                           <button
@@ -1581,12 +1606,12 @@ export default function AdminPanel() {
                                 : 'bg-zinc-100 text-zinc-700 border-zinc-300 hover:border-zinc-500'
                             }`}
                           >
-                            📁 PATRIMONIAL / BAJA ({constituciones.filter(c => clasificarBormeItem(c.texto_constitucion).nivel === 'BAJA').length})
+                            📁 PATRIMONIAL / BAJA ({uniqueConstituciones.filter(c => c.prioridad.nivel === 'BAJA').length})
                           </button>
                         </div>
 
                         <span className="text-xs font-mono text-brand-muted">
-                          MOSTRANDO: {filteredConstituciones.length} / {constituciones.length}
+                          MOSTRANDO: {filteredConstituciones.length} / {uniqueConstituciones.length}
                         </span>
                       </div>
                     </div>
