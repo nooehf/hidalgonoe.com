@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import React from "react";
 import Container from "@/components/ui/container";
 import Button from "@/components/ui/button";
@@ -5,6 +6,21 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 import TransitionView from "@/components/ui/transition-view";
+
+export const metadata: Metadata = {
+  title: "Proyectos & Sistemas | Noé Hidalgo",
+  description:
+    "Deskly (Cofundador & COO) y sistemas digitales propios: Trading Bot en Python, CRM Deskly, Web Deskly y Energía León.",
+  alternates: {
+    canonical: "/proyectos",
+  },
+  openGraph: {
+    title: "Proyectos & Sistemas | Noé Hidalgo",
+    description:
+      "Deskly (Cofundador & COO) y sistemas digitales propios: Trading Bot en Python, CRM Deskly, Web Deskly y Energía León.",
+    url: "https://www.hidalgonoe.com/proyectos",
+  },
+};
 
 interface Project {
   slug: string;

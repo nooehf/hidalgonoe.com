@@ -1,9 +1,25 @@
+import type { Metadata } from "next";
 import React from "react";
 import Container from "@/components/ui/container";
 import Button from "@/components/ui/button";
 import TransitionView from "@/components/ui/transition-view";
 import { Check } from "lucide-react";
 import OpenChatButton from "@/components/ui/open-chat-button";
+
+export const metadata: Metadata = {
+  title: "Capacidades & Enfoque | Noé Hidalgo",
+  description:
+    "Operaciones e implantación B2B, desarrollo de negocio outbound, posicionamiento de producto y ejecución técnica.",
+  alternates: {
+    canonical: "/capacidades",
+  },
+  openGraph: {
+    title: "Capacidades & Enfoque | Noé Hidalgo",
+    description:
+      "Operaciones e implantación B2B, desarrollo de negocio outbound, posicionamiento de producto y ejecución técnica.",
+    url: "https://www.hidalgonoe.com/capacidades",
+  },
+};
 
 interface Capability {
   number: string;

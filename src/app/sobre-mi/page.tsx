@@ -1,9 +1,25 @@
+import type { Metadata } from "next";
 import React from "react";
 import Image from "next/image";
 import Container from "@/components/ui/container";
 import Button from "@/components/ui/button";
 import TransitionView from "@/components/ui/transition-view";
 import { Code, Briefcase, Globe, Download } from "lucide-react";
+
+export const metadata: Metadata = {
+  title: "Sobre mí & CV | Noé Hidalgo",
+  description:
+    "Trayectoria de Noé Hidalgo: Cofundador & COO en Deskly, Grado en ADE (Universidad de Sevilla), 2x BIP en Finlandia y certificación Verifactu. Descarga el CV en PDF.",
+  alternates: {
+    canonical: "/sobre-mi",
+  },
+  openGraph: {
+    title: "Sobre mí & CV | Noé Hidalgo",
+    description:
+      "Trayectoria de Noé Hidalgo: Cofundador & COO en Deskly, Grado en ADE (Universidad de Sevilla), 2x BIP en Finlandia y certificación Verifactu.",
+    url: "https://www.hidalgonoe.com/sobre-mi",
+  },
+};
 
 interface TimelineItem {
   period: string;

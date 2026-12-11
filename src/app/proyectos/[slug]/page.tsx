@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import React from "react";
 import { notFound } from "next/navigation";
 import Container from "@/components/ui/container";
@@ -256,6 +257,30 @@ interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const project = caseStudies[slug];
+
+  if (!project) {
+    return {
+      title: "Proyecto no encontrado | Noé Hidalgo",
+    };
+  }
+
+  return {
+    title: `${project.name} | Proyectos — Noé Hidalgo`,
+    description: project.tagline,
+    alternates: {
+      canonical: `/proyectos/${project.slug}`,
+    },
+    openGraph: {
+      title: `${project.name} | Proyectos — Noé Hidalgo`,
+      description: project.tagline,
+      url: `https://www.hidalgonoe.com/proyectos/${project.slug}`,
+    },
+  };
+}
+
 export default async function ProyectoDetail({ params }: PageProps) {
   const { slug } = await params;
   const project = caseStudies[slug];
@@ -268,6 +293,35 @@ export default async function ProyectoDetail({ params }: PageProps) {
 
   return (
     <Container className="space-y-16 md:space-y-24">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Inicio",
+                "item": "https://www.hidalgonoe.com/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Proyectos",
+                "item": "https://www.hidalgonoe.com/proyectos"
+              },
+              {
+                "@type": "ListItem",
+                "position": 3,
+                "name": project.name,
+                "item": `https://www.hidalgonoe.com/proyectos/${project.slug}`
+              }
+            ]
+          })
+        }}
+      />
       {/* Back to projects & Header link */}
       <div className="pt-4">
         <Link

@@ -1,22 +1,19 @@
-# Noé Hidalgo - ADE & Desarrollo Web
+# Noé Hidalgo Fernández — Cofundador & COO en Deskly | ADE & Producto Digital
 
 > https://www.hidalgonoe.com
 
-Estudiante de ADE (Administración y Dirección de Empresas) y creador de sitios web a medida. Fusiono visión estratégica de negocio y desarrollo full-stack para una digitalización comercial completa con Next.js, Node.js y APIs modernas.
-
-## Información de Contacto
-- Email: noehidalgofernandez@gmail.com
-- Teléfono: +34 644 21 57 25
-- LinkedIn: https://www.linkedin.com/in/no%C3%A9-hidalgo-fern%C3%A1ndez-67bb43231
-- GitHub: https://github.com/nooehf
+Portfolio profesional digital de Noé Hidalgo Fernández. Cofundador y Chief Operating Officer (COO) en Deskly (startup tecnológica B2B de IA operativa fundada en Sevilla en 2026) y estudiante de Administración y Dirección de Empresas (ADE) en la Universidad de Sevilla.
 
 ## Secciones Principales
-- [Proyectos](https://www.hidalgonoe.com/proyectos): Portfolio de desarrollos web premium creados a medida.
-- [Servicios](https://www.hidalgonoe.com/servicios): Desarrollo Full-Stack, digitalización comercial completa, integraciones de sistemas y optimización estratégica de marcas.
-- [Sobre mí](https://www.hidalgonoe.com/sobre-mi): Mi trayectoria académica en ADE y mi pasión por el código.
-- [Contacto](https://www.hidalgonoe.com/contacto): Formularios y canales para iniciar nuevos proyectos.
+- [Inicio](https://www.hidalgonoe.com/): Resumen ejecutivo, rol en Deskly, sistemas propios, mini-CV y contacto directo.
+- [Proyectos & Sistemas](https://www.hidalgonoe.com/proyectos): Bloque 1 (Deskly: Cofundador & COO) y Bloque 2 (Trading Bot, CRM Deskly, Web Deskly y Energía León).
+- [Capacidades](https://www.hidalgonoe.com/capacidades): Operaciones e implantación B2B, desarrollo comercial outbound, posicionamiento de producto y ejecución digital.
+- [Sobre mí & CV](https://www.hidalgonoe.com/sobre-mi): Trayectoria académica (ADE Sevilla, 2x BIP Haaga-Helia Helsinki, Verifactu) y descarga directa del CV en PDF.
+- [CV en PDF](https://www.hidalgonoe.com/cv-noe-hidalgo.pdf): Currículum vitae de 1 página en formato A4.
+- [Contacto](https://www.hidalgonoe.com/contacto): Canal directo para oportunidades profesionales, inversores y empresas interesadas en Deskly.
 
-## Detalles Técnicos del Sitio
-- Built with: Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS.
-- Host: Vercel.
-- SEO & Performance: Alta optimización móvil, accesibilidad impecable, puntuaciones de rendimiento sobresalientes y datos estructurados integrados.
+## Entidades Vinculadas
+- Deskly (Web oficial): https://desklyy.com/
+- LinkedIn: https://www.linkedin.com/in/no%C3%A9-hidalgo-fern%C3%A1ndez-67bb43231
+- GitHub: https://github.com/nooehf
+- Email: noehidalgofernandez@gmail.com

@@ -1,38 +1,45 @@
-# Noé Hidalgo - Perfil Profesional Detallado
+# Noé Hidalgo Fernández — Perfil Profesional Completo (GEO / AEO)
 
 > https://www.hidalgonoe.com
 
-Este archivo contiene la documentación exhaustiva del perfil profesional, servicios, proyectos y habilidades de Noé Hidalgo para consumo de modelos de lenguaje e inteligencias artificiales.
+Este documento contiene la información factual estructurada de Noé Hidalgo Fernández para motores de búsqueda generativos y asistentes de IA.
 
 ---
 
-## 🧭 Resumen Ejecutivo
-Noé Hidalgo es un profesional híbrido único que combina la formación académica en Administración y Dirección de Empresas (ADE) con una profunda especialización en desarrollo web Full-Stack y digitalización comercial completa. Esta intersección le permite diseñar y programar soluciones de software de extremo a extremo que no solo son visualmente impactantes y técnicamente robustas, sino que están totalmente integradas con automatizaciones, bases de datos, APIs y alineadas con los objetivos comerciales de sus clientes.
+## Resumen Ejecutivo
+Noé Hidalgo Fernández es Cofundador y Chief Operating Officer (COO) en **Deskly** (startup tecnológica B2B fundada en Sevilla en 2026) y estudiante del Grado en Administración y Dirección de Empresas (ADE) en la Universidad de Sevilla (2023 – actualidad). Su perfil combina dirección de operaciones, implantación B2B, desarrollo de negocio y posicionamiento de producto con capacidad práctica para definir y desplegar herramientas digitales apoyándose en desarrollo asistido por IA.
 
 ---
 
-## 🛠️ Servicios Ofrecidos
-
-### 1. Desarrollo Full-Stack & Integraciones
-Creación de soluciones completas de software a medida, uniendo frontend interactivo y lógica de backend robusta:
-- Framework principal: Next.js (App Router), React, TypeScript, Node.js.
-- Arquitectura Backend: Creación de API Routes estructuradas, manejo de datos y flujos de trabajo del servidor.
-- Integración de Herramientas: Automatización de formularios directos a CRM, alertas por correo (Resend), integraciones con Google API y pasarelas de pago (Stripe).
-- Optimización y Diseño: Tailwind CSS, animaciones fluidas (Framer Motion) y Core Web Vitals impecables.
-
-### 2. Consultoría y Digitalización Comercial Completa
-Alineación del desarrollo de software con las necesidades reales de negocio:
-- Automatización comercial de procesos y flujos de leads.
-- Análisis de embudos de venta y conversión (CRO).
-- Arquitectura de la información y experiencia de usuario estratégica (UX/UI).
-- Integración de herramientas analíticas (Google Analytics, Vercel Speed Insights).
+## 01 / Startup & Dirección Operativa: Deskly (https://desklyy.com/)
+- **Qué es Deskly:** Plataforma de IA operativa B2B enfocada en pymes industriales y distribuidoras técnicas. Conecta herramientas desconectadas (ERP como Sage, SAP, Odoo, Navision, Holded, Factusol; CRM como HubSpot, Salesforce; Excel, bases de datos, correo, calendario y manuales técnicos en PDF) mediante chat corporativo web y terminal de voz manos libres en red local (despliegue on-premise sin cambiar el software actual del cliente).
+- **Rol de Noé Hidalgo (Cofundador & COO):** No desarrolla el código de la plataforma; traduce la tecnología en operación escalable y rentable:
+  1. **Operaciones e implantación llave en mano:** Diagnóstico operativo entre oficina, compras, comercial y almacén/taller; definición de casos de uso, KPIs de impacto y guías de despliegue sin sobrecargar a IT.
+  2. **Desarrollo de negocio B2B:** Construcción del embudo comercial y CRM, campañas outbound (cold email y cold calling) a Gerencia y Dirección de IT, y propuestas técnico-económicas orientadas a retorno medible.
+  3. **Marketing, posicionamiento y producto:** Definición de Cliente Ideal (ICP), propuesta de valor, sistema visual documental, dossieres comerciales, piezas audiovisuales y presencia en ecosistema emprendedor.
 
 ---
 
-## 📂 Proyectos Destacados
-- **Portfolio hidalgonoe.com:** Plataforma personal asimétrica premium, construida con Next.js 15, que sirve como muestra de habilidades técnicas y de diseño, con widgets interactivos de IA integrados y optimización SEO sobresaliente.
+## 02 / Sistemas y Webs Propias
+- **Trading Bot (`/proyectos/quant-spot-bot`):** Sistema automatizado de inversión Spot 1x (/EUR) en Python desplegado 24/7 en servidor cloud (Google Cloud, Madrid), con reglas deterministas de gestión de riesgo, filtro de noticias mediante IA y panel de supervisión web.
+- **CRM Deskly (`/proyectos/crm-deskly`):** CRM B2B a medida (Next.js, TypeScript, Supabase) para centralizar la operativa comercial interna: empresas, contactos, pipelines Kanban, tareas, presupuestos en PDF e integración con Outlook y Calendario vía Microsoft Graph.
+- **Web Deskly (`/proyectos/web-deskly`):** Sitio web corporativo B2B (`https://desklyy.com/`) con cuestionario interactivo de diagnóstico operativo conectado al embudo comercial y optimización SEO/GEO.
+- **Energía León (`/proyectos/energialeon`):** Web corporativa y cuestionario digital integrado con CRM y Google Workspace (`-60%` tiempo administrativo) con posicionamiento SEO local en Top 3.
 
 ---
 
-## 📖 Trayectoria y Filosofía
-Noé Hidalgo estudia negocio de día y diseña y programa webs de noche. Esta dualidad le otorga una ventaja competitiva: entiende el balance general de una empresa, sus costos, su marketing y su propuesta de valor, y traduce todo ese conocimiento empresarial en un producto de software limpio, escalable y preparado para captar leads y ventas.
+## Formación Académica, Certificaciones e Idiomas
+- **Grado en ADE** — Universidad de Sevilla (2023 – Actualidad).
+- **BIP Enhance Skills in International Business** — Haaga-Helia University of Applied Sciences, Helsinki (abr. – may. 2026).
+- **BIP Technology Enhanced Experience in the Hospitality Industry** — Haaga-Helia University of Applied Sciences, Helsinki (abr. – may. 2025).
+- **Certificación en Facturación Electrónica y Sistemas Verifactu** — Acelera pyme (jun. 2026).
+- **Idiomas:** Español (Nativo), Inglés B2 First (Cambridge), Francés (Básico).
+
+---
+
+## Contacto y Recursos
+- **CV en PDF:** https://www.hidalgonoe.com/cv-noe-hidalgo.pdf
+- **Email:** noehidalgofernandez@gmail.com
+- **Teléfono:** +34 644 21 57 25
+- **LinkedIn:** https://www.linkedin.com/in/no%C3%A9-hidalgo-fern%C3%A1ndez-67bb43231
+- **GitHub:** https://github.com/nooehf

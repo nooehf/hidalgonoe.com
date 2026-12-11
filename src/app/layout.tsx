@@ -78,14 +78,41 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{
             __html: JSON.stringify({
               "@context": "https://schema.org",
-              "@type": "Person",
-              "name": "Noé Hidalgo",
-              "url": "https://www.hidalgonoe.com",
-              "jobTitle": "Cofundador & COO en Deskly | ADE & Tecnología",
-              "description": "Cofundador y Chief Operating Officer (COO) en Deskly, startup B2B de IA operativa para pymes industriales. Estudiante de ADE en la Universidad de Sevilla.",
-              "sameAs": [
-                "https://www.linkedin.com/in/no%C3%A9-hidalgo-fern%C3%A1ndez-67bb43231",
-                "https://github.com/nooehf"
+              "@graph": [
+                {
+                  "@type": "WebSite",
+                  "@id": "https://www.hidalgonoe.com/#website",
+                  "url": "https://www.hidalgonoe.com",
+                  "name": "Noé Hidalgo | Portfolio Profesional",
+                  "inLanguage": "es",
+                  "publisher": { "@id": "https://www.hidalgonoe.com/#person" }
+                },
+                {
+                  "@type": "Organization",
+                  "@id": "https://desklyy.com/#organization",
+                  "name": "Deskly",
+                  "url": "https://desklyy.com/",
+                  "description": "Startup tecnológica B2B fundada en Sevilla en 2026 que desarrolla una plataforma de IA operativa on-premise para pymes industriales y distribuidoras técnicas."
+                },
+                {
+                  "@type": "Person",
+                  "@id": "https://www.hidalgonoe.com/#person",
+                  "name": "Noé Hidalgo Fernández",
+                  "url": "https://www.hidalgonoe.com",
+                  "image": "https://www.hidalgonoe.com/noe-hidalgo.jpg",
+                  "jobTitle": "Cofundador & COO en Deskly | Estudiante de ADE",
+                  "description": "Cofundador y Chief Operating Officer (COO) en Deskly, startup B2B de IA operativa. Estudiante de ADE en la Universidad de Sevilla. Operaciones B2B, desarrollo de negocio y producto digital.",
+                  "worksFor": { "@id": "https://desklyy.com/#organization" },
+                  "alumniOf": {
+                    "@type": "CollegeOrUniversity",
+                    "name": "Universidad de Sevilla"
+                  },
+                  "sameAs": [
+                    "https://www.linkedin.com/in/no%C3%A9-hidalgo-fern%C3%A1ndez-67bb43231",
+                    "https://github.com/nooehf",
+                    "https://desklyy.com/"
+                  ]
+                }
               ]
             })
           }}
