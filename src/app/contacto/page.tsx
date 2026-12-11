@@ -77,12 +77,12 @@ export default function Contacto() {
             Contacto
           </span>
           <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-brand-text mt-4">
-            Hablemos sobre tu próximo proyecto
+            Contacto profesional
           </h1>
         </TransitionView>
         <TransitionView delay={0.2} yOffset={15}>
           <p className="mt-6 text-base sm:text-lg text-brand-muted font-sans leading-relaxed text-pretty">
-            ¿Tienes una idea que quieras hacer realidad o buscas una página web premium diseñada bajo criterios estratégicos de negocio? Rellena el formulario o envíame un correo directo. Responderé en menos de 24 horas hábiles.
+            Si deseas contactar por oportunidades profesionales, conocer más sobre <strong>Deskly</strong> como posible cliente o inversor, o explorar una colaboración, rellena el formulario o escríbeme directamente por correo.
           </p>
         </TransitionView>
       </section>
@@ -96,7 +96,7 @@ export default function Contacto() {
               Información de Contacto
             </h2>
             <p className="text-brand-muted text-sm sm:text-base font-sans leading-relaxed text-pretty">
-              Siempre estoy interesado en escuchar sobre nuevos proyectos de diseño web, digitalización comercial, lanzamientos de startups e ideas de negocio innovadoras.
+              Disponible para entrevistas, conversaciones sobre operaciones y producto B2B, presentaciones de Deskly y networking con empresas o inversores.
             </p>
             <div className="pt-2">
               <OpenChatButton variant="secondary" className="w-full sm:w-auto border-indigo-500/20 text-indigo-700 hover:border-indigo-500 hover:text-indigo-900 bg-indigo-500/5">

@@ -37,7 +37,7 @@ export default function ChatWidget() {
     setMessages([
       {
         role: "assistant",
-        content: "¡Hola! Escribe sobre tu idea de negocio o hazme cualquier pregunta sobre Noé. Estaré encantado de resolver tus dudas al instante.",
+        content: "¡Hola! Soy el asistente del portfolio de Noé Hidalgo. Pregúntame sobre su perfil, su rol como Cofundador & COO en Deskly o sus proyectos.",
       },
     ]);
 
@@ -106,9 +106,9 @@ export default function ChatWidget() {
   };
 
   const quickSuggestions = [
-    { text: "¿Quién es Noé?", action: "¿Quién es Noé y qué estudia?" },
-    { text: "¿Qué servicios ofrece?", action: "¿Qué servicios ofrece Noé y cómo trabaja?" },
-    { text: "Tengo un negocio/idea", action: "Tengo una idea de negocio/proyecto. ¿Cómo me puede ayudar Noé?" },
+    { text: "¿Quién es Noé?", action: "¿Cuál es el perfil y formación de Noé Hidalgo?" },
+    { text: "¿Qué es Deskly?", action: "¿Qué es Deskly y qué hace Noé como COO?" },
+    { text: "Proyectos y capacidades", action: "¿Qué proyectos y capacidades técnicas y de negocio tiene Noé?" },
   ];
 
   return (

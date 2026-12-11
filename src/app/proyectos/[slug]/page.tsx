@@ -5,6 +5,7 @@ import Button from "@/components/ui/button";
 import TransitionView from "@/components/ui/transition-view";
 import { Check, ArrowLeft, Calendar, User, Eye } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 
 interface CaseStudy {
   slug: string;
@@ -18,21 +19,188 @@ interface CaseStudy {
   bannerBorder: string;
   tagline: string;
   liveUrl?: string;
+  logoUrl?: string;
   githubUrl?: string;
   inDevelopment?: boolean;
   
+  problemTitle?: string;
   problemText: string;
   problemDetails: string[];
   
+  solutionTitle?: string;
   solutionText: string;
   solutionDetails: string[];
   
+  resultTitle?: string;
   resultText: string;
   resultStats: { label: string; value: string }[];
   resultDetails: string[];
 }
 
 const caseStudies: Record<string, CaseStudy> = {
+  deskly: {
+    slug: "deskly",
+    name: "DESKLY",
+    category: "Startup B2B · IA Operativa On-Premise",
+    client: "Pymes industriales y distribuidoras técnicas",
+    date: "2026 – Actualidad",
+    role: "Cofundador & COO (Chief Operating Officer)",
+    tags: ["IA Operativa", "On-Premise", "ERP & CRM", "Operaciones B2B", "Outbound & Estrategia"],
+    bannerBg: "bg-[#0b1120]",
+    bannerBorder: "border-white/10",
+    tagline: "Plataforma de IA operativa para pymes industriales y distribuidoras técnicas que unifica ERP, CRM, documentación y voz manos libres en red local, sin cambiar su software actual.",
+    liveUrl: "https://desklyy.com/",
+    logoUrl: "/deskly-logo.jpg",
+
+    problemTitle: "¿Qué es Deskly y qué resuelve?",
+    problemText: "Deskly es una startup tecnológica B2B fundada en Sevilla en 2026 que desarrolla una plataforma de IA operativa para empresas, con foco especial en pymes industriales y distribuidoras técnicas. Su objetivo es eliminar el trabajo manual repetitivo cuando los equipos hacen de puente entre herramientas desconectadas: ERP (Sage, SAP, Odoo, Navision, Holded, Factusol), CRM (HubSpot, Salesforce), hojas de Excel, bases de datos, correo electrónico, calendario y carpetas de PDFs o manuales técnicos.",
+    problemDetails: [
+      "Consulta de información interna en segundos con cita exacta al documento o dato del ERP.",
+      "Ejecución real de acciones de lectura y escritura: verificar stock, preparar y lanzar pedidos a proveedores, generar presupuestos conectados al CRM, localizar protocolos técnicos o agendar citas.",
+      "Acceso unificado desde chat corporativo web o mediante un terminal de voz manos libres para taller, almacén o mostrador.",
+      "Sin cambiar el software actual (cero migraciones traumáticas) y con privacidad total On-Premise en red local mediante un servidor compacto y silencioso en la oficina del cliente.",
+    ],
+
+    solutionTitle: "De qué me encargo (Cofundador & COO)",
+    solutionText: "Como Chief Operating Officer (COO) y cofundador, no desarrollo el código de la plataforma, sino que me encargo de traducir la tecnología de Deskly en una operación real, escalable y rentable: desde cómo captamos e implantamos el producto en las empresas hasta cómo ordenamos nuestros procesos internos, costes y crecimiento.",
+    solutionDetails: [
+      "Operaciones e implantación en cliente (Llave en mano): diseño y estandarización del diagnóstico operativo entre oficina, compras, comercial y almacén/taller; definición de casos de uso, criterios de éxito y KPIs de impacto para cada despliegue; estructuración de la operativa interna y guías de puesta en marcha.",
+      "Desarrollo de negocio y operación comercial: construcción y gestión del embudo comercial y CRM; campañas outbound B2B (cold email y cold calling) a Gerencia y Dirección de IT; preparación de propuestas técnico-económicas orientadas a ahorro de tiempo, control operativo y retorno medible.",
+      "Marketing, posicionamiento y comunicación de producto: definición de ICP, propuesta de valor y diferenciación frente a consultoras a medida e IAs genéricas; creación y dirección del sistema visual documental, materiales comerciales, dossieres, piezas audiovisuales y presencia en ecosistema emprendedor.",
+    ],
+
+    resultTitle: "Claves del Modelo",
+    resultText: "Deskly combina despliegue llave en mano en red local con una operación B2B estructurada para que las pymes industriales adopten IA operativa sin fricción ni riesgo de privacidad.",
+    resultStats: [
+      { label: "Despliegue", value: "On-Premise" },
+      { label: "Interfaces", value: "Web + Voz" },
+      { label: "Rol", value: "COO" },
+    ],
+    resultDetails: [
+      "Operaciones e implantación: diagnóstico operativo entre oficina, compras, comercial y almacén/taller; definición de casos de uso, KPIs de impacto y guías de despliegue llave en mano.",
+      "Desarrollo de negocio B2B: embudo comercial y CRM, campañas outbound (cold email y cold calling) a Gerencia y Dirección de IT, y propuestas técnico-económicas orientadas a retorno medible.",
+      "Marketing y posicionamiento: definición de ICP, propuesta de valor frente a consultoras e IAs genéricas, sistema visual documental, dossieres y piezas audiovisuales de producto.",
+    ],
+  },
+  "quant-spot-bot": {
+    slug: "quant-spot-bot",
+    name: "TRADING BOT",
+    category: "Sistema Cuantitativo · Python & IA",
+    client: "Proyecto Propio (Producción 24/7)",
+    date: "2026",
+    role: "Diseño, Desarrollo Cuantitativo & Despliegue Cloud",
+    tags: ["Python", "ArcticDB (LMDB)", "FastAPI", "Gemini API", "Pytest", "Linux / systemd", "GCP"],
+    bannerBg: "bg-[#141418]",
+    bannerBorder: "border-white/10",
+    tagline: "Sistema autónomo de trading algorítmico Spot 1x (/EUR en Bitvavo) con estrategias matemáticas deterministas, control de riesgo inmutable y comité adversarial de IA de doble capa.",
+
+    problemTitle: "Arquitectura Modular y Principios de Diseño",
+    problemText: "Diseñado bajo arquitectura de desk cuantitativo institucional con separación estricta de responsabilidades para que ningún fallo aislado comprometa el capital. Toda señal técnica nace y se verifica matemáticamente en Python en Spot 1x (sin apalancamiento ni cortos automáticos), mientras la IA audita contexto y riesgos bajo política Fail-Closed.",
+    problemDetails: [
+      "Capa de Datos e Integridad (ArcticDB + LMDB): histórico versionado e inmutable (zero lookahead bias), validación automática de gaps, duplicados y frescura de velas, e ingesta horaria de RSS y calendario macroeconómico de alto impacto.",
+      "Motor Cuantitativo Multi-Estrategia (100% Determinista): estrategias complementarias para distintos regímenes de mercado (tendencia diaria, ignición de volumen intradía y rebotes tras capitulación); la IA nunca inventa señales ni calcula tamaños.",
+      "Comité Adversarial de IA Multi-Nivel: Nivel 1 (Gatekeeper de Noticias), Nivel 2A (Analista Cuantitativo con memoria operativa de errores) y Nivel 2B (Escéptico Aislado que audita solo métricas y conclusión sin acceso a noticias ni prompt del Analista), con política Fail-Closed ante fallos.",
+      "Motor de Riesgo Independiente e Inmutable: riesgo fijo ajustado por volatilidad, límite de posiciones y correlación, escalera automática por drawdown y bloqueo macroeconómico automático ante eventos de alto impacto (NFP, IPC, Fed/BCE).",
+    ],
+
+    solutionTitle: "Rigor Estadístico, Seguridad y Observabilidad",
+    solutionText: "Todo cambio en reglas o filtros sigue un protocolo anti-overfitting con partición Out-of-Sample y Walk-Forward, costes realistas de fricción (comisiones y slippage con estrés a doble coste), simulaciones de Monte Carlo y Deflated Sharpe Ratio (DSR). En producción corre 24/7 en Linux (Google Cloud, Madrid) orquestado con servicios y timers systemd.",
+    solutionDetails: [
+      "Ejecución Paper y Live con Stop Loss nativo obligatorio, reconciliación continua de saldos, demonio vigilante (heartbeat), kill-switch físico (./KILL) y alertas/reportes diarios por Telegram.",
+      "Dashboard Web en Tiempo Real (FastAPI + Uvicorn): panel de solo lectura accesible únicamente mediante túnel SSH cifrado (sin puertos públicos) con equity, drawdown, posiciones, señales vetadas e incidentes.",
+      "Seguridad y Testing: claves API sin permisos de retirada, aislamiento entre agentes de IA y secretos (.env), y suite automatizada en pytest que valida límites de riesgo, bloqueos macro y fail-closed antes de cada despliegue.",
+    ],
+
+    resultTitle: "Stack y Operación",
+    resultText: "Desplegado en servidor cloud Linux (Google Cloud, región Madrid) con servicios systemd independientes para ingesta de noticias, escáner periódico, vigilancia continua, dashboard y reportes.",
+    resultStats: [
+      { label: "Operación", value: "24/7" },
+      { label: "Mercado", value: "Spot 1x" },
+      { label: "Infraestructura", value: "GCP" },
+    ],
+    resultDetails: [
+      "Python · Pandas / NumPy · ArcticDB (LMDB) · FastAPI · Uvicorn · Pydantic.",
+      "CCXT / REST APIs · Gemini API (Structured Outputs & Decisions) · Telegram Bot API.",
+      "Pytest · Linux / systemd · Google Cloud (Madrid) · Git / GitHub.",
+    ],
+  },
+  "crm-deskly": {
+    slug: "crm-deskly",
+    name: "CRM DESKLY",
+    category: "Software B2B · Next.js & Supabase",
+    client: "Operación Comercial Interna (Deskly)",
+    date: "2026",
+    role: "Diseño & Desarrollo Full-Stack",
+    tags: ["Next.js 15", "React 19", "TypeScript", "Supabase", "Microsoft Graph", "Tailwind CSS"],
+    bannerBg: "bg-[#111827]",
+    bannerBorder: "border-white/10",
+    tagline: "CRM B2B construido a medida con pipelines Kanban, integración bidireccional con Outlook y Calendario (Microsoft Graph), presupuestos PDF y API REST.",
+
+    problemText: "Para gestionar el embudo comercial B2B, las campañas outbound, el envío de cuestionarios de diagnóstico y los presupuestos de Deskly sin depender de licencias rígidas, diseñé y programé un CRM propio adaptado exactamente a nuestra operativa.",
+    problemDetails: [
+      "Necesidad de unificar empresas, contactos, deals, tareas y proyectos operativos en una sola interfaz rápida.",
+      "Integración directa con el correo y calendario corporativo en Outlook sin salir del CRM.",
+      "Emisión ágil de presupuestos en PDF con envío directo por email y seguimiento de estado.",
+    ],
+
+    solutionText: "Desarrollé la aplicación completa sobre Next.js 15 (App Router), React 19, TypeScript y Tailwind CSS, respaldada por Supabase (Auth SSR, MFA, base de datos relacional y Realtime). Incluye vista de dashboard con Recharts, tablero Kanban drag-and-drop, paleta de comandos (cmdk), campos personalizados dinámicos y API REST v1 autenticada.",
+    solutionDetails: [
+      "Módulos completos de Empresas, Contactos, Pipelines Kanban (@hello-pangea/dnd), Tareas, Calendario y Panel Operativo de Proyecto.",
+      "Integración con Microsoft Graph (OAuth, webhooks, sincronización de emails y eventos de calendario) y webhooks de entrada de leads.",
+      "Generador de presupuestos PDF con @react-pdf/renderer y envío automatizado, además de cuestionarios de diagnóstico operativo.",
+    ],
+
+    resultText: "Herramienta operativa diaria para centralizar toda la actividad comercial B2B, automatizar la entrada de leads desde la web y mantener trazabilidad completa de cada oportunidad.",
+    resultStats: [
+      { label: "Stack", value: "Next 15" },
+      { label: "Base de Datos", value: "Supabase" },
+      { label: "Integración", value: "MS Graph" },
+    ],
+    resultDetails: [
+      "Next.js 15 · React 19 · TypeScript · Tailwind CSS · Recharts · cmdk.",
+      "Supabase (SSR, Auth, MFA, Realtime) · @hello-pangea/dnd · @react-pdf/renderer.",
+      "Microsoft Graph API · Webhooks de leads · API REST v1 con gestión de API Keys.",
+    ],
+  },
+  "web-deskly": {
+    slug: "web-deskly",
+    name: "WEB DESKLY",
+    category: "Web Corporativa & Captación B2B",
+    client: "Deskly",
+    date: "2026",
+    role: "Diseño, Desarrollo Web & SEO/GEO",
+    tags: ["React", "TypeScript", "Vite", "Serverless API", "SEO / GEO", "llms.txt"],
+    bannerBg: "bg-[#0f172a]",
+    bannerBorder: "border-white/10",
+    tagline: "Web corporativa de Deskly con cuestionario interactivo de diagnóstico operativo, funciones serverless en Vercel y optimización SEO/GEO.",
+    liveUrl: "https://desklyy.com/",
+
+    problemText: "Deskly necesitaba una presencia web clara y profesional orientada a gerencia y dirección de IT de pymes industriales, capaz de explicar su propuesta on-premise y recoger diagnósticos operativos previos a la reunión.",
+    problemDetails: [
+      "Comunicar de forma directa una plataforma técnica compleja (ERP/CRM + voz + servidor local) en lenguaje de negocio.",
+      "Capturar información operativa estructurada mediante un cuestionario de diagnóstico sin fricción.",
+      "Asegurar visibilidad tanto en buscadores tradicionales como en motores de respuesta de IA (GEO/AEO).",
+    ],
+
+    solutionText: "Construí la web corporativa con Vite, React, TypeScript y funciones serverless en Vercel (/api/diagnostic y /api/cuestionario) para procesar los envíos y conectarlos con el flujo comercial.",
+    solutionDetails: [
+      "Cuestionario interactivo de diagnóstico operativo implementado en React/TypeScript conectado a endpoints serverless.",
+      "Optimización SEO técnica y manifiestos GEO/AEO (llms.txt, llms-full.txt, sitemap.xml y robots.txt).",
+      "Presentación visual de integraciones con ERPs, CRMs y herramientas corporativas.",
+    ],
+
+    resultText: "Web rápida y orientada a captación B2B cualificada, integrada con el flujo operativo y comercial.",
+    resultStats: [
+      { label: "Build", value: "Vite" },
+      { label: "Backend", value: "Serverless" },
+      { label: "Visibilidad", value: "SEO+GEO" },
+    ],
+    resultDetails: [
+      "React · TypeScript · Vite · CSS/JS · Vercel Serverless Functions.",
+      "Cuestionario de diagnóstico operativo y flujo de captación B2B.",
+      "SEO técnico + llms.txt / llms-full.txt para indexación en buscadores y LLMs.",
+    ],
+  },
   energialeon: {
     slug: "energialeon",
     name: "ENERGÍA LEÓN",
@@ -71,52 +239,16 @@ const caseStudies: Record<string, CaseStudy> = {
       "Configuración profesional de la identidad digital (emails corporativos con entregabilidad optimizada).",
       "Ahorro masivo de tiempo operativo y unificación del canal de comunicación con el cliente."
     ]
-  },
-  mylocalcommerce: {
-    slug: "mylocalcommerce",
-    name: "MY LOCAL COMMERCE",
-    category: "Comunidad de Negocios (En Obras)",
-    client: "Comercios locales",
-    date: "En Desarrollo",
-    role: "Arquitectura de Software & UI",
-    tags: ["Next.js", "Tailwind CSS", "TypeScript", "Fidelización", "Reservas", "Gestión Stock"],
-    bannerBg: "bg-[#0c1524]",
-    bannerBorder: "border-slate-900/20",
-    tagline: "Construyendo una plataforma comunitaria para digitalizar comercios de barrio mediante programas de fidelización, reservas de servicios y gestión de stocks y clientes. (Proyecto en Obras).",
-    inDevelopment: true,
-    
-    problemText: "El pequeño comercio de barrio compite en desventaja frente a las grandes plataformas globales, careciendo de herramientas sencillas de fidelización y reservas integradas. Para solucionar esto, estoy desarrollando un software comunitario que unifica los negocios locales bajo una sola plataforma. No es un e-commerce o tienda online convencional, sino un ecosistema donde los comercios gestionan su stock, reservas de servicios y clientes, permitiendo además a los usuarios acumular puntos y reservar en tiempo real.",
-    problemDetails: [
-      "Ausencia de sistemas locales de fidelización por puntos que incentiven el consumo de barrio repetido.",
-      "Dificultad de los comercios pequeños para gestionar reservas y stock sin sistemas complejos e individuales.",
-      "Necesidad de agrupar y digitalizar negocios locales bajo una comunidad interactiva y colaborativa."
-    ],
-    
-    solutionText: "Estoy diseñando e implementando la arquitectura técnica y el frontend de la plataforma con Next.js, Tailwind CSS y TypeScript. El software ofrece dos áreas diferenciadas: un panel de administración para el comerciante (donde controla el stock en tiempo real, gestiona reservas y visualiza su cartera de clientes - CRM) y una interfaz intuitiva para el cliente final (donde descubre locales cercanos, agenda reservas de citas o servicios en su calendario y consulta su monedero de puntos de fidelización acumulados por reservar). Actualmente, el backend y la lógica de fidelización se encuentran en fase de desarrollo activo.",
-    solutionDetails: [
-      "Modelado y desarrollo en tiempo real de la billetera digital de fidelización y asignación de puntos.",
-      "Diseño de calendarios y flujos para agendar reservas de citas o servicios directamente con el local.",
-      "Estructuración del panel de administración del comercio para el control de inventario de stock y clientes."
-    ],
-    
-    resultText: "El software está avanzando en su desarrollo a paso firme. La meta es consolidar una base modular ultra-rápida y limpia para integrar bases de datos distribuidas y pasarelas de canjes, ofreciendo a los comercios una herramienta de nivel profesional.",
-    resultStats: [
-      { label: "Estado actual", value: "En Obras" },
-      { label: "Módulos Lógicos", value: "4" },
-      { label: "Fase del Código", value: "Alpha" }
-    ],
-    resultDetails: [
-      "Maquetado modular en progreso de la interfaz de cliente final e interacciones iniciales.",
-      "Lógica de asignación de puntos y modelado de reservas/stock en construcción activa.",
-      "Repositorio abierto en GitHub para asegurar un seguimiento público y transparente de los avances."
-    ]
   }
 };
 
 export async function generateStaticParams() {
   return [
-    { slug: "energialeon" },
-    { slug: "mylocalcommerce" }
+    { slug: "deskly" },
+    { slug: "quant-spot-bot" },
+    { slug: "crm-deskly" },
+    { slug: "web-deskly" },
+    { slug: "energialeon" }
   ];
 }
 
@@ -170,9 +302,20 @@ export default async function ProyectoDetail({ params }: PageProps) {
             </div>
 
             <div className="relative z-10 py-4 sm:py-0">
-              <h1 className="font-display text-3xl sm:text-7xl lg:text-8xl font-bold tracking-tighter mb-4 leading-none">
-                {project.name}.
-              </h1>
+              <div className="flex items-center gap-5 mb-4">
+                {project.logoUrl && (
+                  <Image
+                    src={project.logoUrl}
+                    alt={`Logo de ${project.name}`}
+                    width={72}
+                    height={72}
+                    className="w-14 h-14 sm:w-[72px] sm:h-[72px] object-cover border border-white/15 shrink-0"
+                  />
+                )}
+                <h1 className="font-display text-3xl sm:text-7xl lg:text-8xl font-bold tracking-tighter leading-none">
+                  {project.name}.
+                </h1>
+              </div>
               <p className="text-xs sm:text-lg max-w-xl opacity-80 leading-relaxed font-sans text-pretty">
                 {project.tagline}
               </p>
@@ -238,7 +381,7 @@ export default async function ProyectoDetail({ params }: PageProps) {
           {/* El Reto */}
           <TransitionView yOffset={20} className="space-y-6">
             <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-brand-text border-b border-brand-border pb-3">
-              El Reto del Proyecto
+              {project.problemTitle || "El Reto del Proyecto"}
             </h2>
             <p className="text-brand-muted text-base sm:text-lg font-sans leading-relaxed text-pretty">
               {project.problemText}
@@ -256,7 +399,7 @@ export default async function ProyectoDetail({ params }: PageProps) {
           {/* Cómo lo hice */}
           <TransitionView yOffset={20} className="space-y-6">
             <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-brand-text border-b border-brand-border pb-3">
-              Cómo lo Desarrollé
+              {project.solutionTitle || "Cómo lo Desarrollé"}
             </h2>
             <p className="text-brand-muted text-base sm:text-lg font-sans leading-relaxed text-pretty">
               {project.solutionText}
@@ -276,7 +419,7 @@ export default async function ProyectoDetail({ params }: PageProps) {
         <div className="lg:col-span-4 space-y-10 lg:sticky lg:top-32 h-fit">
           <TransitionView yOffset={20} className="bg-brand-dark/3 border border-brand-dark/5 p-8 space-y-8">
             <h2 className="font-display text-xs font-semibold uppercase tracking-widest text-brand-text">
-              Resultados
+              {project.resultTitle || "Resultados"}
             </h2>
             
             {/* Stats Block */}

@@ -13,7 +13,7 @@ export default function Footer() {
             noé hidalgo.
           </Link>
           <p className="mt-4 text-sm text-brand-muted font-sans leading-relaxed text-pretty">
-            Estudiante de ADE & Creador Web. Fusiono la visión estratégica de negocio con el diseño digital premium y el desarrollo técnico a medida para potenciar marcas y negocios.
+            Cofundador & COO en Deskly y estudiante de ADE en la Universidad de Sevilla. Operaciones B2B, desarrollo de negocio y producto digital.
           </p>
         </div>
 
@@ -34,8 +34,8 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/servicios" className="text-sm text-brand-muted hover:text-brand-text transition-colors">
-                  Servicios
+                <Link href="/capacidades" className="text-sm text-brand-muted hover:text-brand-text transition-colors">
+                  Capacidades
                 </Link>
               </li>
               <li>

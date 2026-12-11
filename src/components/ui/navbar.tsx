@@ -10,7 +10,7 @@ import OpenChatButton from "./open-chat-button";
 const navLinks = [
   { name: "Inicio", href: "/" },
   { name: "Proyectos", href: "/proyectos" },
-  { name: "Servicios", href: "/servicios" },
+  { name: "Capacidades", href: "/capacidades" },
   { name: "Sobre mí & CV", href: "/sobre-mi" },
   { name: "Contacto", href: "/contacto" },
 ];

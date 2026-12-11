@@ -1,8 +1,9 @@
 import React from "react";
+import Image from "next/image";
 import Container from "@/components/ui/container";
 import Button from "@/components/ui/button";
 import TransitionView from "@/components/ui/transition-view";
-import { Code, Briefcase, Globe, Trophy } from "lucide-react";
+import { Code, Briefcase, Globe, Download } from "lucide-react";
 
 interface TimelineItem {
   period: string;
@@ -13,6 +14,18 @@ interface TimelineItem {
 }
 
 const history: TimelineItem[] = [
+  {
+    period: "2026 – Actualidad",
+    role: "Cofundador & COO (Chief Operating Officer)",
+    company: "Deskly",
+    description:
+      "Startup tecnológica B2B fundada en Sevilla que desarrolla una plataforma de IA operativa on-premise para pymes industriales y distribuidoras técnicas. Traduzco la tecnología en una operación escalable y rentable: desde la captación e implantación en cliente hasta los procesos internos, costes y crecimiento.",
+    bullets: [
+      "Operaciones e implantación llave en mano: diagnóstico operativo, casos de uso, KPIs de impacto y guías de despliegue sin sobrecargar a IT.",
+      "Desarrollo de negocio B2B: embudo comercial y CRM, campañas outbound (cold email y cold calling) a Gerencia y Dirección de IT, y propuestas técnico-económicas orientadas a ROI.",
+      "Marketing y posicionamiento: definición de ICP, propuesta de valor, sistema visual documental, dossieres, piezas audiovisuales y presencia en ecosistema emprendedor.",
+    ],
+  },
   {
     period: "sept. 2023 – Actualidad",
     role: "Grado en Administración y Dirección de Empresas (ADE)",
@@ -67,51 +80,73 @@ export default function SobreMi() {
   return (
     <Container className="space-y-24 md:space-y-36">
       {/* Page Header / Bio Intro */}
-      <section className="max-w-3xl pt-10 md:pt-16">
-        <TransitionView delay={0.1} yOffset={15}>
-          <span className="font-display text-xs font-semibold uppercase tracking-widest text-brand-muted">
-            Sobre Mí
-          </span>
-          <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-brand-text mt-4 text-pretty">
-            ADE de Día, Creador Web de Noche
-          </h1>
-        </TransitionView>
-        <TransitionView delay={0.2} yOffset={15}>
-          <p className="mt-6 text-base sm:text-lg text-brand-muted font-sans leading-relaxed text-pretty">
-            Hola, soy <strong>Noé Hidalgo</strong>. Estudio Administración y Dirección de Empresas (ADE) en la Universidad de Sevilla y me apasiona la creación de productos digitales. No veo las páginas web únicamente como líneas de código, sino como un engranaje estratégico clave para potenciar negocios, automatizar tareas repetitivas y comunicar ideas de forma impactante.
-          </p>
-          <p className="mt-4 text-base sm:text-lg text-brand-muted font-sans leading-relaxed text-pretty">
-            Mi enfoque radica en fusionar el criterio analítico y comercial de mis estudios universitarios con mi dominio autodidacta del desarrollo full-stack moderno y la digitalización, garantizando sistemas robustos, rápidos, elegantes y orientados a la conversión.
-          </p>
-        </TransitionView>
-        <TransitionView delay={0.3} yOffset={15} className="mt-8">
-          <Button
-            href="https://www.linkedin.com/in/no%C3%A9-hidalgo-fern%C3%A1ndez-67bb43231"
-            target="_blank"
-            rel="noopener noreferrer"
-            variant="secondary"
-            className="group hover:!text-white hover:!border-[#0a66c2] hover:bg-[#0a66c2] transition-all duration-300"
-          >
-            <span className="inline-flex items-center gap-2">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="w-4 h-4 text-brand-muted group-hover:text-white transition-colors"
-              >
-                <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
-                <rect width="4" height="12" x="2" y="9" />
-                <circle cx="4" cy="4" r="2" />
-              </svg>
-              <span>Ver mi perfil de LinkedIn</span>
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center pt-10 md:pt-16">
+        <div className="lg:col-span-7 max-w-2xl">
+          <TransitionView delay={0.1} yOffset={15}>
+            <span className="font-display text-xs font-semibold uppercase tracking-widest text-brand-muted">
+              Sobre Mí
             </span>
-          </Button>
+            <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-brand-text mt-4 text-pretty">
+              ADE, Operaciones y Producto Digital
+            </h1>
+          </TransitionView>
+          <TransitionView delay={0.2} yOffset={15}>
+            <p className="mt-6 text-base sm:text-lg text-brand-muted font-sans leading-relaxed text-pretty">
+              Hola, soy <strong>Noé Hidalgo</strong>. Soy Cofundador y COO en <strong>Deskly</strong> (startup B2B de IA operativa en Sevilla) y estudio Administración y Dirección de Empresas (ADE) en la Universidad de Sevilla. Me apasiona conectar la estrategia empresarial y la operación comercial con la tecnología y el software moderno.
+            </p>
+            <p className="mt-4 text-base sm:text-lg text-brand-muted font-sans leading-relaxed text-pretty">
+              Mi perfil combina el criterio analítico, financiero y operativo de ADE con experiencia real en dirección de operaciones B2B, implantación en cliente y desarrollo web full-stack, permitiéndome trabajar con soltura entre negocio, producto e ingeniería.
+            </p>
+          </TransitionView>
+          <TransitionView delay={0.3} yOffset={15} className="mt-8 flex flex-wrap gap-3 items-center">
+            <a
+              href="/cv-noe-hidalgo.pdf"
+              download="CV-Noe-Hidalgo.pdf"
+              className="inline-flex items-center gap-2 font-display text-sm font-medium tracking-tight transition-all duration-300 bg-brand-dark text-white px-6 py-3 hover:bg-brand-dark/90 rounded-none"
+            >
+              <Download className="w-4 h-4" />
+              <span>Descargar CV (PDF)</span>
+            </a>
+            <Button
+              href="https://www.linkedin.com/in/no%C3%A9-hidalgo-fern%C3%A1ndez-67bb43231"
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="secondary"
+              className="group hover:!text-white hover:!border-[#0a66c2] hover:bg-[#0a66c2] transition-all duration-300"
+            >
+              <span className="inline-flex items-center gap-2">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="w-4 h-4 text-brand-muted group-hover:text-white transition-colors"
+                >
+                  <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+                  <rect width="4" height="12" x="2" y="9" />
+                  <circle cx="4" cy="4" r="2" />
+                </svg>
+                <span>Ver mi perfil de LinkedIn</span>
+              </span>
+            </Button>
+          </TransitionView>
+        </div>
+
+        <TransitionView delay={0.25} yOffset={20} className="lg:col-span-5 flex justify-center lg:justify-end">
+          <div className="relative aspect-[4/5] w-full max-w-[320px] border border-brand-dark/15 bg-brand-dark/5 overflow-hidden select-none">
+            <Image
+              src="/noe-hidalgo.jpg"
+              alt="Noé Hidalgo presentando en directo"
+              width={416}
+              height={520}
+              className="w-full h-full object-cover object-top"
+            />
+          </div>
         </TransitionView>
       </section>
 
@@ -124,7 +159,7 @@ export default function SobreMi() {
                 Perfil Completo
               </span>
               <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-brand-text mt-2 leading-tight">
-                Habilidades, idiomas y reconocimientos
+                Habilidades e idiomas
               </h2>
             </TransitionView>
           </div>
@@ -149,14 +184,14 @@ export default function SobreMi() {
             {/* Column 2: Business (ADE) */}
             <TransitionView yOffset={20} delay={0.05} className="space-y-3">
               <h3 className="font-display text-sm font-bold text-brand-text uppercase tracking-wider flex items-center gap-2">
-                <Briefcase className="w-4 h-4 text-brand-muted" /> Habilidades de Negocio (ADE)
+                <Briefcase className="w-4 h-4 text-brand-muted" /> Operaciones & Negocio (ADE)
               </h3>
               <ul className="space-y-1.5 text-sm text-brand-muted font-sans">
-                <li><strong>Marketing Estratégico:</strong> Conversión y comportamiento del consumidor</li>
+                <li><strong>Dirección de Operaciones:</strong> Diagnóstico operativo, KPIs y despliegue llave en mano</li>
+                <li><strong>Desarrollo de Negocio B2B:</strong> Embudo comercial, CRM, outbound y propuestas ROI</li>
+                <li><strong>Marketing & Posicionamiento:</strong> ICP, propuesta de valor y comunicación de producto</li>
                 <li><strong>Contabilidad y Finanzas:</strong> Análisis de balances, costes y viabilidad</li>
-                <li><strong>Dirección de Operaciones:</strong> Optimización y automatización de procesos</li>
-                <li><strong>Investigación de Mercados:</strong> Análisis de datos y competencia local</li>
-                <li><strong>Planificación Comercial:</strong> Estructuración lógica de propuestas de valor</li>
+                <li><strong>Investigación de Mercados:</strong> Análisis competitivo y validación comercial B2B</li>
                 <li><strong>Cumplimiento Normativo:</strong> Adaptación de procesos a la Ley Antifraude y Verifactu</li>
               </ul>
             </TransitionView>
@@ -171,18 +206,6 @@ export default function SobreMi() {
                 <li>Español (Competencia bilingüe o nativa)</li>
                 <li>Inglés (Competencia básica profesional)</li>
                 <li>Francés (Competencia básica)</li>
-              </ul>
-            </TransitionView>
-
-            {/* Column 4: Rugby */}
-            <TransitionView yOffset={20} delay={0.15} className="space-y-3">
-              <h3 className="font-display text-sm font-bold text-brand-text uppercase tracking-wider flex items-center gap-2">
-                <Trophy className="w-4 h-4 text-brand-muted" /> Premios & Valores Deportivos
-              </h3>
-              <ul className="space-y-1.5 text-sm text-brand-muted font-sans">
-                <li><strong>Campeón 1ª Territorial Senior</strong> (Federación Andaluza de Rugby - 2025)</li>
-                <li><strong>Campeón Nacional Copa Plata M18</strong> (Real Federación Española de Rugby - 2023)</li>
-                <li>Valores del Rugby: disciplina, sinergia grupal, resiliencia y compromiso diario.</li>
               </ul>
             </TransitionView>
           </div>
@@ -250,15 +273,15 @@ export default function SobreMi() {
       <section className="border-t border-brand-border py-16 sm:py-24 text-center max-w-xl mx-auto space-y-6">
         <TransitionView yOffset={15}>
           <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-brand-text">
-            ¿Te gustaría que trabajemos juntos?
+            ¿Conectamos?
           </h2>
           <p className="mt-3 text-sm text-brand-muted font-sans leading-relaxed text-pretty">
-            Si tienes en mente una idea o buscas una web profesional desarrollada con criterio estratégico comercial, no dudes en escribirme.
+            Abierto a oportunidades profesionales en operaciones, negocio y producto, así como a conversar con inversores, partners o empresas interesadas en Deskly.
           </p>
         </TransitionView>
         <TransitionView yOffset={15} delay={0.1} className="pt-2">
           <Button href="/contacto" variant="primary" showArrow>
-            Ponerse en Contacto
+            Ir a Contacto
           </Button>
         </TransitionView>
       </section>
