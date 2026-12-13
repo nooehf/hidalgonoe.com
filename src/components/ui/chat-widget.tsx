@@ -91,7 +91,7 @@ export default function ChatWidget() {
         ...prev,
         {
           role: "assistant",
-          content: "Vaya, parece que hay un problema de conexión. ¿Quieres intentar escribirme directamente por email o WhatsApp?",
+          content: "Vaya, parece que hay un problema de conexión. Puedes contactar directamente con Noé en la página de Contacto o en noehidalgofernandez@gmail.com.",
         },
       ]);
     } finally {
@@ -108,7 +108,7 @@ export default function ChatWidget() {
   const quickSuggestions = [
     { text: "¿Quién es Noé?", action: "¿Cuál es el perfil y formación de Noé Hidalgo?" },
     { text: "¿Qué es Deskly?", action: "¿Qué es Deskly y qué hace Noé como COO?" },
-    { text: "Proyectos y capacidades", action: "¿Qué proyectos y capacidades técnicas y de negocio tiene Noé?" },
+    { text: "Proyectos y CV", action: "¿Qué proyectos propios ha creado Noé y dónde puedo ver su CV?" },
   ];
 
   return (
